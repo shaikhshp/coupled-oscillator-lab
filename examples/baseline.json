@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "units": "SI",
+  "system": {
+    "masses": [1, 1], "k_ground": [9, 9], "k_link": [4],
+    "b_ground": [0.2, 0.2], "c_link": [0],
+    "drive_amplitude": [1, 0], "drive_phase": [0, 0], "drive_omega": 3
+  },
+  "initial": {"x0": [0.1, 0], "v0": [0, 0]},
+  "numerics": {"h": 0.005, "method": "rk4"}
+}

@@ -1,0 +1,8 @@
+# Headless model decisions
+
+- `x` is displacement from equilibrium in meters. The mechanical state is `[x,v]`; append work and positive dissipated energy in joules for integration. The initial energy baseline and clock are reset together. There is no parameter editing during a run.
+- Use signed amplitudes in the numerical API (equivalent to a positive amplitude with phase shifted by pi); a future editor can display nonnegative amplitudes. One shared frequency is in rad/s and all saved phases are radians.
+- The first public preset and validation gate use two masses. The engine accepts any nonempty chain and zero-length link arrays for one mass. Free ends mean no external spring, not pinned displacement. Constant COM velocity requires zero net external force, so the free-drift test also disables ground damping and drive. Internal dashpots are supported numerically, default to zero, and imply no editable GUI feature.
+- Classical RK4 integrates W and Q at the same stages as x and v. Both first-order comparison methods integrate powers at the old state. Forward Euler is intentionally available with a warning, not recommended for conservative runs. Stability screens do not certify accuracy; use step refinement.
+- Structural zero modes come from unanchored spring-connected components, not a global frequency cutoff. Test repeated eigenvalues by eigenspace. Use the full modal damping matrix. Use an extension-factor SVD for soft modes when assembling K loses the contrast to a much stiffer link.
+- The desktop entry point and frequency-domain analysis are later gates. No Qt dependency, GUI placeholder, or measured steady-state assertion is part of this release.
