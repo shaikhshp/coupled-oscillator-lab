@@ -55,5 +55,6 @@ def mass_com_spectrum(t, x, masses, **options):
     if (x.ndim != 2 or masses.shape != (x.shape[1],) or not masses.size
             or np.iscomplexobj(masses) or not np.isfinite(masses).all() or np.any(masses <= 0)):
         raise ValueError('Provide one positive finite mass per displacement column')
-    com = np.average(x, weights=masses, axis=1)
+    weights = masses / masses.max()
+    com = x @ (weights / weights.sum())
     return amplitude_spectrum(t, np.column_stack((x, com)), **options)

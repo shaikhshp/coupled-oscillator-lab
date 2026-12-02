@@ -49,7 +49,7 @@ def _soft_modes(mass, ground, links):
 
 def normal_modes(config):
     """Return sorted frequencies (rad/s), mass-normalized columns and Phi.T C Phi."""
-    m, c, k = make_matrices(config)
+    m, _, k = make_matrices(config)
     n = config.n
     phi = np.zeros((n, n))
     omega = np.empty(n)
@@ -58,14 +58,11 @@ def normal_modes(config):
         s = slice(start, stop)
         lam, shapes = eigh(k[s, s], m[s, s])
         free = not config.k_ground[s].any()
-        positive = lam[int(free):]
-        if positive.size and positive[0] <= np.finfo(float).eps * n * lam[-1]:
+        if free or lam[0] <= np.sqrt(np.finfo(float).eps) * lam[-1]:
             # The assembled diagonal can round away a weak anchor or link.
             freq, shapes = _soft_modes(config.masses[s], config.k_ground[s],
                                        config.k_link[start:stop-1])
         else:
-            if free:
-                lam[0] = 0
             freq = np.sqrt(lam)
         if free:
             freq[0] = 0
@@ -75,4 +72,7 @@ def normal_modes(config):
     order = np.argsort(omega, kind='stable')
     phi = phi[:, order]
     phi *= np.sign(phi[np.argmax(abs(phi), axis=0), np.arange(n)])
-    return ModeResult(omega[order], phi, phi.T @ c @ phi, phi.T * config.masses)
+    gradients = np.diff(phi, axis=0)
+    damping = (phi.T @ (config.b_ground[:, None]*phi)
+               + gradients.T @ (config.c_link[:, None]*gradients))
+    return ModeResult(omega[order], phi, damping, phi.T * config.masses)

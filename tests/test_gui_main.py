@@ -217,8 +217,25 @@ def test_exports(window, tmp_path, monkeypatch):
         with path.open(newline='') as stream:
             rows = list(csv.DictReader(stream))
         if name == 'response.csv':
+            sweep = json.loads((tmp_path / (name+'.sweep.json')).read_text())
+            assert sweep['initial']['x0'] == [0., 0.] and sweep['numerics']['method'] == 'rk4'
+            assert sweep['sweep_state'] == 'not_started' and sweep['processed_points'] == 0
             assert {r['channel'] for r in rows} == {'Mass 1', 'Mass 2', 'COM'}
             assert all(r['source'] == 'analytic' for r in rows)
         else:
             expected = [t, t+w.sim.h] if name == 'record.csv' else w.playback.history()['t']
             np.testing.assert_allclose([float(r['t [s]']) for r in rows], expected)
+
+
+def test_excessive_desktop_count_is_rejected_before_matrix_allocation(window, tmp_path, monkeypatch):
+    from oscillator_lab import headless
+    path = tmp_path / 'large.json'
+    window.save_setup(path)
+    data = json.loads(path.read_text())
+    data['system']['masses'] = [1.]*1000
+    path.write_text(json.dumps(data))
+    monkeypatch.setattr(headless, 'Simulator', lambda *a, **kw: pytest.fail('solver allocated'))
+    sim = window.sim
+    with pytest.raises(ValueError, match='supports 1 to 8'):
+        window.load_setup(path)
+    assert window.sim is sim

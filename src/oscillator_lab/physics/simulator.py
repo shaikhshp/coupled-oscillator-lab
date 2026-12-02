@@ -63,6 +63,15 @@ class Simulator:
         with np.errstate(over='raise', invalid='raise', divide='raise'):
             self._matrices = make_matrices(config)
             _screen(config, self._matrices, self.h, method)
+            _, C, K = self._matrices
+            root = np.sqrt(config.masses)
+            if self.h * np.sqrt(np.linalg.eigvalsh(K/root[:, None]/root)[-1]) > 2*np.pi/50:
+                warnings.warn('Fastest natural mode has fewer than 50 steps per cycle; check convergence.',
+                              RuntimeWarning, stacklevel=2)
+            # Largest drag/mass rate bounds how quickly drag can relax velocity.
+            if self.h * np.linalg.eigvalsh(C/root[:, None]/root)[-1] > 0.1:
+                warnings.warn('Fastest damping timescale has fewer than 10 steps per decay time; check convergence.',
+                              RuntimeWarning, stacklevel=2)
             if np.any(config.drive_amplitude) and self.h * config.drive_omega > 2*np.pi/50:
                 warnings.warn('Drive has fewer than 50 solver steps per cycle; check convergence.',
                               RuntimeWarning, stacklevel=2)

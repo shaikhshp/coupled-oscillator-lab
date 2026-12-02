@@ -8,6 +8,7 @@ import numpy as np
 from ..physics.config import InitialConditions
 from ..physics.matrices import make_matrices
 from ..physics.simulator import Simulator
+from .response import harmonic_response
 from .steady_state import ATOL, RTOL, fit_steady_state
 
 
@@ -38,19 +39,15 @@ def _measure(config, p, h, budget, cancel, on_window):
     if not np.any(config.drive_amplitude):
         p.phasor.fill(0)
         return 'no_drive'
-    m = config.masses
-    weights = m / m.sum()
-    _, C, K = make_matrices(config)
     if p.omega == 0:
-        force = config.drive_amplitude * np.cos(config.drive_phase)
-        x, _, rank, _ = np.linalg.lstsq(K, force, rcond=None)
-        if rank < config.n:
-            if np.linalg.norm(K @ x - force) > 1e-12*np.linalg.norm(force):
-                return 'static_incompatible'
-            return 'static_nonunique'
-        p.phasor[:] = np.r_[x, x @ weights]
-        return 'static'
+        dc = harmonic_response(config, [0])
+        p.phasor, p.condition = dc.phasor[0], dc.condition[0]
+        return 'no_drive' if dc.status[0] == 'zero_drive' else str(dc.status[0])
 
+    m = config.masses
+    weights = m / m.max()
+    weights /= weights.sum()
+    _, C, K = make_matrices(config)
     L = np.block([[np.zeros_like(K), np.eye(config.n)], [-K/m[:, None], -C/m[:, None]]])
     eigen = np.linalg.eigvals(L)
     rate = np.max(np.abs(eigen))
@@ -97,8 +94,13 @@ def _measure(config, p, h, budget, cancel, on_window):
         tol = ATOL + RTOL*fit.amplitude
         p.windows += 1
         p.rms, p.condition = fit.rms, fit.condition
+        # An attracting solution to this purely harmonic drive has zero mean.
         if (previous is not None and previous.status == fit.status == 'ok'
+                and np.all(abs(previous.offset) <= ATOL + RTOL*previous.amplitude)
+                and np.all(abs(fit.offset) <= tol)
                 and np.all(abs(previous.phasor - fit.phasor) <= tol)):
+            if cancel is not None and cancel():
+                return 'cancelled'
             p.phasor = fit.phasor
             if on_window is not None:
                 on_window(p.omega, times, samples)

@@ -31,7 +31,8 @@ def harmonic_response(config: SystemConfig, omega_grid) -> ResponseResult:
     equilibrium under Re(F)), 'zero_drive' (zero particular response takes
     precedence, even at poles), 'static_nonunique' (balanced free components),
     'static_incompatible' (unbalanced free component), 'singular' (numerical
-    harmonic pole), or 'ill_conditioned' (unreliable solve). The last four
+    harmonic pole), 'ill_conditioned' (unreliable solve), or 'unsafe'
+    (unrepresentable arithmetic). These exceptional statuses
     mask all displacement channels and the residual with NaN.
 
     Condition is the dimensionless 2-norm condition number (inf at numerical
@@ -54,7 +55,11 @@ def harmonic_response(config: SystemConfig, omega_grid) -> ResponseResult:
     c_norm = np.linalg.norm(damping, np.inf)
 
     for i, w in enumerate(omega):
-        d = stiffness - w * (mass * w) + 1j * w * damping
+        with np.errstate(over='ignore', invalid='ignore'):
+            d = stiffness - w * (mass * w) + 1j * w * damping
+        if not np.isfinite(d).all():
+            status[i], condition[i] = 'unsafe', np.nan
+            continue
         largest, smallest = np.linalg.svd(d, compute_uv=False)[[0, -1]]
         scale = max(largest, k_norm, w * (config.masses.max() * w), w * c_norm)
         deficient = smallest <= tol * scale
@@ -77,9 +82,14 @@ def harmonic_response(config: SystemConfig, omega_grid) -> ResponseResult:
         if smallest <= max(tol, 1e-12) * scale:
             status[i] = 'ill_conditioned'
             continue
-        x = np.linalg.solve(d, rhs)
-        phasor[i, :-1], phasor[i, -1] = x, weights @ x
-        residual[i] = np.max(np.abs(d @ x - rhs))
+        with np.errstate(over='ignore', invalid='ignore'):
+            x = np.linalg.solve(d, rhs)
+            channels = np.r_[x, weights @ x]
+            error = np.max(np.abs(d @ x - rhs))
+            if not np.isfinite(abs(channels)).all() or not np.isfinite(error):
+                status[i] = 'unsafe'
+                continue
+        phasor[i], residual[i] = channels, error
         status[i] = 'static' if w == 0 else 'ok'
 
     amplitude = np.abs(phasor)

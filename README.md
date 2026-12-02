@@ -19,7 +19,7 @@ On a machine without a desktop, run `QT_QPA_PLATFORM=offscreen python -m pytest 
 
 ## Reproduce the headless experiments
 
-From the repository root, run the following in the project environment. Scripts regenerate the named output files; use another directory to retain an earlier run. No Qt or display is needed.
+From the repository root, run the following in the project environment. Scripts regenerate the named output files; use another directory to retain an earlier run. No graphical display is required; the standard package install includes Qt. See the [validation audit and remaining limitations](docs/audit.md).
 
 ```sh
 .venv/bin/python -m pip install -e '.[dev,experiments]'

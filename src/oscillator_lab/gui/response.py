@@ -1,6 +1,8 @@
 """Frequency response of a fixed system. All widget updates run on the GUI thread."""
 
 import csv
+import json
+from pathlib import Path
 from collections import Counter
 from threading import Event
 
@@ -120,6 +122,7 @@ class ResponsePanel(QtW.QWidget):
             return
         self._invalidate()
         self.response = None
+        self.sweep_state = 'not_started'
         self.points.clear()
         self.progress.setRange(0, self.samples.value())
         self.progress.setValue(0)
@@ -150,7 +153,7 @@ class ResponsePanel(QtW.QWidget):
         self.names = [f'Mass {i + 1}' for i in range(self.config.n)] + ['COM']
         for i, name in enumerate(self.names):
             from .scene import COLORS
-            color = '#304665' if name == 'COM' else COLORS[i]
+            color = '#304665' if name == 'COM' else COLORS[i % len(COLORS)]
             box = QtW.QCheckBox(name)
             box.setStyleSheet(f'color: {pg.mkColor(color).name()}; background: white')
             self.channels.addWidget(box)
@@ -184,6 +187,7 @@ class ResponsePanel(QtW.QWidget):
         if self._closed or self._thread is not None or self.response is None:
             return
         self._generation += 1
+        self.sweep_state = 'running'
         self.points.clear()
         for fits in self.overlays:
             for fit in fits:
@@ -203,7 +207,7 @@ class ResponsePanel(QtW.QWidget):
         # quit must not depend on delivery of a GUI event while shutdown waits.
         worker.finished.connect(thread.quit, QtC.Qt.ConnectionType.DirectConnection)
         thread.finished.connect(worker.deleteLater)
-        thread.finished.connect(self._retire)
+        thread.finished.connect(self._finished)
         thread.start()
 
     @QtC.Slot(int, object)
@@ -224,15 +228,22 @@ class ResponsePanel(QtW.QWidget):
             if valid.size:
                 summary += f'; max complex displacement error: {valid.max():.3g} m'
         self.progress.setValue(len(self.points))
+        if len(self.points) == len(self.grid):
+            self.sweep_state = 'finished'
         self.status.setText(summary)
         self.point_received.emit(point)
 
     @QtC.Slot(int, str)
     def _failed(self, generation, message):
         if generation == self._generation:
+            self.sweep_state = 'failed'
             self.status.setText(f'Sweep failed: {message}')
 
     @QtC.Slot()
+    def _finished(self):
+        if not self._closed:
+            self._retire()
+
     def _retire(self):
         if self._thread is not None:
             self._thread.wait()
@@ -245,12 +256,23 @@ class ResponsePanel(QtW.QWidget):
     def cancel_sweep(self):
         if self._thread is not None:
             self._invalidate()
+            self.sweep_state = 'cancelled'
             self.status.setText(f'Cancelled after {len(self.points)} accepted grid points.')
 
     def shutdown(self):
+        if self._closed:
+            return
         self._closed = True
         self._invalidate()
         self.start.setEnabled(False)
+        thread = self._thread
+        if thread is not None:
+            # Keep painting and dispatching timers during cooperative unwind, but
+            # do not admit new user actions while the owner is closing.
+            loop = QtC.QEventLoop()
+            thread.finished.connect(loop.quit, QtC.Qt.ConnectionType.QueuedConnection)
+            if not thread.isFinished():
+                loop.exec(QtC.QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
         self._retire()
 
     def closeEvent(self, event):
@@ -277,6 +299,14 @@ class ResponsePanel(QtW.QWidget):
                     z = p.phasor[i]
                     writer.writerow(('sweep', p.omega, name, p.status, p.amplitude[i], p.phase[i],
                                      z.real, z.imag, p.rms[i], abs(z-ref[i]), p.effective_h))
+        metadata = dict(schema_version=1, units='SI',
+                        system={k: np.asarray(v).tolist() for k, v in vars(self.config).items()},
+                        initial=dict(x0=[0.]*self.config.n, v0=[0.]*self.config.n),
+                        numerics=dict(method='rk4', h=self.h), omega_grid_rad_s=self.grid.tolist(),
+                        sweep_state=self.sweep_state, processed_points=len(self.points),
+                        max_duration_s=300., fit_window_cycles=5,
+                        note='Each grid value replaces drive_omega; CSV reports actual step per point.')
+        Path(str(path)+'.sweep.json').write_text(json.dumps(metadata, indent=2)+'\n', encoding='utf-8')
 
     def export_png(self, path):
         if self.response is None:

@@ -165,10 +165,9 @@ class MainWindow(W.QMainWindow):
 
     def load_setup(self, path):
         data = json.loads(Path(path).read_text(encoding='utf-8'))
-        reference = load_run(path)
-        if reference.config.n > 8:
-            raise ValueError('Desktop supports 1 to 8 masses')
+        reference = load_run(path, max_masses=8)
         previous = self.editor.snapshot()
+        previous_status = self.editor.status.text()
         try:
             if 'editor' in data:
                 self.editor.restore(data['editor'])
@@ -185,6 +184,7 @@ class MainWindow(W.QMainWindow):
                 raise ValueError(self.editor.status.text())
         except Exception:
             self.editor.restore(previous)
+            self.editor.status.setText(previous_status)
             raise
 
     def file_action(self, kind):

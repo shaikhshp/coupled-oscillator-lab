@@ -53,6 +53,8 @@ def fit_steady_state(t_samples, x_samples, omega):
     dt = np.diff(t)
     if dt[0] <= 0 or not np.allclose(dt, np.mean(dt), rtol=1e-8, atol=0):
         raise ValueError('times must increase uniformly')
+    if omega * np.mean(dt) >= np.pi * (1 - 8*np.finfo(float).eps):
+        raise ValueError('fit frequency must be below the Nyquist frequency')
     angle = omega * t
     design = np.column_stack((np.cos(angle), np.sin(angle), np.ones(t.size)))
     coeff, _, rank, s = np.linalg.lstsq(design, x, rcond=None)

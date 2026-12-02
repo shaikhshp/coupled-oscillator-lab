@@ -12,12 +12,14 @@ from .physics.config import InitialConditions, SystemConfig
 from .physics.simulator import Simulator
 
 
-def load_run(path, conservative=False):
+def load_run(path, conservative=False, *, max_masses=None):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Expected a JSON object containing an SI preset")
     if data.get("schema_version") != 1 or data.get("units") != "SI":
         raise ValueError("Expected a version 1 SI preset")
+    if max_masses is not None and len(data['system']['masses']) > max_masses:
+        raise ValueError(f'Desktop supports 1 to {max_masses} masses')
     config = SystemConfig(**data["system"])
     if conservative:
         config = replace(config, b_ground=np.zeros(config.n), c_link=np.zeros(config.n-1),

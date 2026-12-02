@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..physics.forces import drive_force
+from ..physics.forces import dissipation, drive_force
 
 
 @dataclass(frozen=True)
@@ -45,5 +45,5 @@ def observables(t, y, config, cached_matrices, E0):
     return Observables(T=T, V=V, E=E, W=W, Q=Q, balance=E-E0-W+Q,
                        x_cm=x_cm, v_cm=v_cm, T_cm=0.5*total_mass*v_cm*v_cm,
                        T_internal=(0.5*m*dv*dv).sum(), kinetic=kinetic,
-                       P_drive=v @ drive_force(t, config), P_loss=v @ (cached_matrices[1] @ v),
+                       P_drive=v @ drive_force(t, config), P_loss=dissipation(v, config),
                        local=kinetic + ground, link=link)

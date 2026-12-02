@@ -29,6 +29,12 @@ def _restoring(state, ground, link):
     return force
 
 
+def dissipation(v, config):
+    """Positive heat rate (W), evaluated before opposing link forces cancel."""
+    dv = np.diff(v)
+    return (config.b_ground * v) @ v + (config.c_link * dv) @ dv
+
+
 def force_breakdown(t, x, v, config):
     """Resolve forces (N) and acceleration (m/s^2) for a single (N,) state pair."""
     spring = _restoring(_vector(x, 'x', config.n), config.k_ground, config.k_link)

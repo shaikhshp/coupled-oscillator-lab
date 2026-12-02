@@ -1,0 +1,420 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.83in,headheight=16pt,footskip=24pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs,tabularx,array}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathmorphing,arrows.meta,calc,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage{microtype,enumitem}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{21344B}
+\definecolor{accent}{HTML}{315E87}
+\definecolor{soft}{HTML}{EEF3F8}
+\definecolor{note}{HTML}{FFF4E1}
+\definecolor{line}{HTML}{D4E0E8}
+\hypersetup{pdftitle={Coupled Driven and Damped Oscillators: Analytical Background},pdfsubject={Classical Mechanics I group project theory and analytical model}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.6pt}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,leftmargin=1.5em}
+\setlist[enumerate]{topsep=3pt,itemsep=3pt,leftmargin=1.5em}
+\setcounter{tocdepth}{2}
+\allowdisplaybreaks[2]
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}Coupled oscillators / theory notes}
+\fancyhead[R]{\small\color{ink}Analytical reference v1.0}
+\fancyfoot[C]{\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\com}{\mathrm{CM}}
+\newtcolorbox{resultbox}{colback=soft,colframe=line,boxrule=0.65pt,arc=1mm,left=2mm,right=2mm,top=1.5mm,bottom=1.5mm}
+\begin{document}
+
+{\color{accent}\rule{\linewidth}{1.6pt}}
+\vspace{0.5em}
+{\LARGE\bfseries\color{ink}Coupled Driven--Damped Oscillators}\\[0.25em]
+{\Large Analytical background and model setup}\\[0.8em]
+{\color{ink}\textbf{Classical Mechanics I --- semester project}}\\[0.25em]
+{\small Analytical reference \quad $\vert$ \quad Version 1.0 \quad $\vert$ \quad December 1, 2026}
+\vspace{0.7em}
+
+\begin{tcolorbox}[colback=soft,colframe=line,boxrule=0.55pt,arc=1mm]
+\textbf{Where the project stands.} The analytical model, normal-mode theory, energy accounting, forced response, numerical algorithms, and validation protocol are developed below. Numerical results and application performance must be obtained from the implemented simulator; the benchmark values here are analytical predictions, not measured results.
+\end{tcolorbox}
+
+\textbf{Project aim.} Build an interactive Python/Qt simulator that shows both the physical mass--spring motion and the quantitative predictions: natural frequencies, energy flow, damping losses, forced response, phase-space trajectories, and center-of-mass (COM) motion. Start with two masses; keep the model formulation extensible to a chain of $N$ masses.
+
+\section{Motivation and assumptions}
+A single undamped mass on a spring can be solved exactly. Coupling two masses gives a system with two characteristic motions rather than one. Adding damping and external forcing produces transients, energy dissipation, and frequency-dependent steady-state motion. These effects are straightforward to describe physically, but they are much easier to explore using a numerical simulation and a synchronized set of plots.
+
+We model one-dimensional small displacements about equilibrium. Springs obey Hooke's law, viscous damping forces are proportional to relative velocity, and the external drive is prescribed rather than influenced by the masses. Unless stated otherwise, $m_i>0$, spring constants are nonnegative, and viscous damping coefficients are nonnegative. All displacements $x_i$ are measured \emph{from static equilibrium}, not from the left end of the scene.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,thick]
+  \fill[ink!85] (-0.2,-0.50) rectangle (0,0.55);
+  \fill[ink!85] (11.9,-0.50) rectangle (12.1,0.55);
+  \draw[decorate,decoration={coil,aspect=0.7,segment length=6pt,amplitude=4pt},accent] (0.1,0)--(2.6,0);
+  \draw[decorate,decoration={coil,aspect=0.7,segment length=6pt,amplitude=4pt},accent] (3.5,0)--(7.1,0);
+  \draw[decorate,decoration={coil,aspect=0.7,segment length=6pt,amplitude=4pt},accent] (8.0,0)--(11.8,0);
+  \fill[soft] (2.6,-0.38) rectangle (3.5,0.38);
+  \fill[soft] (7.1,-0.38) rectangle (8.0,0.38);
+  \draw[ink] (2.6,-0.38) rectangle (3.5,0.38) node[midway] {$m_1$};
+  \draw[ink] (7.1,-0.38) rectangle (8.0,0.38) node[midway] {$m_2$};
+  \node[above] at (1.33,0.33) {$k_1$};
+  \node[above] at (5.30,0.33) {$k_c$};
+  \node[above] at (9.95,0.33) {$k_2$};
+  \draw[->,orange!75!black,very thick] (3.05,-0.65)--(4.75,-0.65) node[right] {$F_1(t)$};
+  \draw[->,orange!75!black,very thick] (7.55,-0.65)--(9.15,-0.65) node[right] {$F_2(t)$};
+  \node[below] at (3.05,-0.88) {$b_1$ to ground};
+  \node[below] at (7.55,-0.88) {$b_2$ to ground};
+  \draw[->] (0,-1.55)--(2,-1.55) node[right] {$+x$};
+\end{tikzpicture}
+\end{center}
+\begin{center}\small Figure 1. Baseline two-mass, fixed--fixed system. The damping elements are represented by grounded coefficients $b_1,b_2$; the drawing is schematic, not to scale.\end{center}
+
+\section{Starting point: one harmonic oscillator}
+For a mass $m$ attached to a spring with constant $k$ and no damping or drive, Newton's second law gives
+\begin{equation}
+ m\ddot x=-kx \quad\Rightarrow\quad \ddot x+\omega_0^2x=0,\qquad \omega_0=\sqrt{k/m}.
+\end{equation}
+The general solution is
+\begin{equation}
+ x(t)=A\cos(\omega_0t+\delta),\qquad
+ v(t)=-A\omega_0\sin(\omega_0t+\delta).
+\end{equation}
+The energy remains constant:
+\begin{equation}
+ E=\tfrac12m\dot x^2+\tfrac12kx^2, \qquad \frac{\dd E}{\dd t}=0.
+\end{equation}
+With a grounded viscous damper $b$ and applied force $F(t)$, this becomes
+\begin{equation}
+ m\ddot x+b\dot x+kx=F(t).
+\end{equation}
+This is the building block of our coupled model. Unlike the single oscillator, the coupled system has collective coordinates and multiple normal frequencies.
+
+\section{Two masses: deriving the equations of motion}
+For the left mass, the outer spring contributes $-k_1x_1$ and the coupling spring contributes $-k_c(x_1-x_2)$. Similarly, the right mass feels $-k_2x_2-k_c(x_2-x_1)$. The damping forces are $-b_1\dot x_1$ and $-b_2\dot x_2$. Newton's second law gives
+\begin{align}
+ m_1\ddot x_1&=-k_1x_1-k_c(x_1-x_2)-b_1\dot x_1+F_1(t), \\
+ m_2\ddot x_2&=-k_2x_2-k_c(x_2-x_1)-b_2\dot x_2+F_2(t).
+\end{align}
+Rearranging,
+\begin{resultbox}
+\begin{align}
+ \boxed{m_1\ddot x_1+b_1\dot x_1+(k_1+k_c)x_1-k_cx_2=F_1(t),}\\
+ \boxed{m_2\ddot x_2+b_2\dot x_2+(k_2+k_c)x_2-k_cx_1=F_2(t).}
+\end{align}
+\end{resultbox}
+Default forcing: $F_1(t)=F_0\cos(\Omega t+\phi)$ and $F_2(t)=0$. The code is designed to drive either mass or both with different amplitudes/phases at the same shared drive frequency $\Omega$.
+
+\subsection{Independent check using Lagrangian mechanics}
+For the conservative part,
+\begin{align}
+ T&=\tfrac12m_1\dot x_1^2+\tfrac12m_2\dot x_2^2,\\
+ V&=\tfrac12k_1x_1^2+\tfrac12k_2x_2^2+\tfrac12k_c(x_2-x_1)^2,\\
+ \mathcal L&=T-V.
+\end{align}
+The Rayleigh dissipation function for grounded damping is
+\begin{equation}
+ \mathcal R=\tfrac12b_1\dot x_1^2+\tfrac12b_2\dot x_2^2.
+\end{equation}
+Then
+\begin{equation}
+ \frac{\dd}{\dd t}\left(\frac{\partial\mathcal L}{\partial\dot x_i}\right)-\frac{\partial\mathcal L}{\partial x_i}+\frac{\partial\mathcal R}{\partial\dot x_i}=F_i(t)
+\end{equation}
+reproduces the two equations above. This gives a useful independent check of the signs of the coupling terms.
+
+\section{Matrix formulation}
+Define $\vect x=(x_1,x_2)^T$, $\vect v=\dot{\vect x}$ and $\vect F=(F_1,F_2)^T$. Then
+\begin{resultbox}
+\begin{equation}\boxed{M\ddot{\vect x}+C\dot{\vect x}+K\vect x=\vect F(t)}\end{equation}
+\begin{equation}
+ M=\begin{pmatrix}m_1&0\\0&m_2\end{pmatrix},\quad
+ C=\begin{pmatrix}b_1&0\\0&b_2\end{pmatrix},\quad
+ K=\begin{pmatrix}k_1+k_c&-k_c\\-k_c&k_2+k_c\end{pmatrix}.
+\end{equation}
+\end{resultbox}
+The important part is that $M$, $C$, and $K$ fully describe the linear system; only the external driving vector changes with time. This also provides the interface between the theoretical work and the solver.
+
+\subsection{Generalization to \texorpdfstring{$N$}{N} masses}
+For a chain of masses $m_i$, $i=1,\dots,N$, define a difference matrix $B\in\mathbb R^{(N-1)\times N}$ such that row $i$ has $-1$ in column $i$ and $+1$ in column $i+1$. Thus $B\vect x$ contains the relative displacements $x_{i+1}-x_i$. With nearest-neighbor coupling constants $\kappa_i$ and optional end/ground springs $g_i$, define
+\begin{equation}
+ M=\operatorname{diag}(m_i),\qquad
+ K=\operatorname{diag}(g_i)+B^T\operatorname{diag}(\kappa_i)B.
+\end{equation}
+Grounded dampers $b_i$ and coupling dashpots $c_i$ similarly give
+\begin{equation}
+ C=\operatorname{diag}(b_i)+B^T\operatorname{diag}(c_i)B.
+\end{equation}
+Setting $g_1=k_1$, $g_2=k_2$, $\kappa_1=k_c$, $c_1=0$ recovers the two-mass model. The graph-based matrix construction preserves symmetry and makes it easier to support fixed--fixed, fixed--free, and free--free configurations. A zero-frequency rigid-translation mode may occur if there are no anchored springs.
+For three masses the difference matrix and assembled stiffness are
+\begin{align}
+ B&=\begin{pmatrix}-1&1&0\\0&-1&1\end{pmatrix},\\
+ K&=\begin{pmatrix}g_1+\kappa_1&-\kappa_1&0\\-\kappa_1&g_2+\kappa_1+\kappa_2&-\kappa_2\\0&-\kappa_2&g_3+\kappa_2\end{pmatrix},\\
+ C&=\begin{pmatrix}b_1+c_1&-c_1&0\\-c_1&b_2+c_1+c_2&-c_2\\0&-c_2&b_3+c_2\end{pmatrix}.
+\end{align}
+The assembly follows directly from $V=\tfrac12\sum_i g_i x_i^2+\tfrac12\sum_i\kappa_i(x_{i+1}-x_i)^2$ and $\mathcal R=\tfrac12\sum_i b_i v_i^2+\tfrac12\sum_i c_i(v_{i+1}-v_i)^2$. Differentiating gives $K\vect x=\nabla V$ and $C\vect v=\nabla_{\vect v}\mathcal R$. Both matrices are positive semidefinite for nonnegative coefficients. A connected chain with at least one positive ground spring has positive definite $K$. Fixed--fixed uses positive end springs, fixed--free only one, and free--free neither (all other ground springs zero). Since $B\bm 1=0$, a free--free chain has $K\bm 1=0$; for a connected chain this is its unique rigid-translation mode, with $\omega=0$ and normalized shape $\bm 1/\sqrt{M_T}$. Disconnected components can add zero modes. A free zero mode obeys $q(t)=q(0)+t\dot q(0)$ rather than a cosine with a divided-by-zero coefficient. Coupling dashpots are optional and default to zero; ground damping is the baseline.
+
+\section{Free oscillations and normal modes}
+Switch off forcing and damping:
+\begin{equation}M\ddot{\vect x}+K\vect x=0.\end{equation}
+Try $\vect x(t)=\vect a e^{i\omega t}$. Because $\ddot{\vect x}=-\omega^2\vect x$, the amplitudes satisfy
+\begin{equation}
+ (K-\omega^2M)\vect a=0.
+\end{equation}
+A nonzero $\vect a$ exists only when
+\begin{resultbox}
+\begin{equation}\boxed{\det(K-\omega^2M)=0\qquad\Longleftrightarrow\qquad K\vect\phi_j=\omega_j^2M\vect\phi_j.}\end{equation}
+\end{resultbox}
+
+\subsection{General two-mass frequencies}
+Let $a=k_1+k_c$, $d=k_2+k_c$, $\lambda=\omega^2$. The determinant equation is
+\begin{align}
+ 0&=\det\begin{pmatrix}a-m_1\lambda&-k_c\\-k_c&d-m_2\lambda\end{pmatrix}\\
+  &=m_1m_2\lambda^2-(am_2+dm_1)\lambda+(ad-k_c^2).
+\end{align}
+The squared normal frequencies are therefore
+\begin{equation}
+ \boxed{\omega_{1,2}^2=\frac{am_2+dm_1\mp\sqrt{(am_2-dm_1)^2+4m_1m_2k_c^2}}{2m_1m_2}.}
+\end{equation}
+For each $\omega_j$, find $\vect\phi_j$ from $(K-\omega_j^2M)\vect\phi_j=0$, then normalize it. Numerical software should use a symmetric generalized eigenvalue solver rather than explicitly evaluating this formula for general $N$.
+
+\subsection{Symmetric system: the two familiar modes}
+For $m_1=m_2=m$ and $k_1=k_2=k$, the symmetric mode has the masses moving together:
+\begin{equation}
+ \vect\phi_{\mathrm{s}}\propto\begin{pmatrix}1\\1\end{pmatrix},\qquad
+ \boxed{\omega_{\mathrm{s}}=\sqrt{k/m}}.
+\end{equation}
+The coupling spring is not stretched in this mode. The antisymmetric mode has the masses moving oppositely:
+\begin{equation}
+ \vect\phi_{\mathrm{a}}\propto\begin{pmatrix}1\\-1\end{pmatrix},\qquad
+ \boxed{\omega_{\mathrm{a}}=\sqrt{(k+2k_c)/m}}.
+\end{equation}
+The splitting $\omega_{\mathrm a}-\omega_{\mathrm s}$ grows as the coupling $k_c$ increases. This is an immediate test for the first numerical implementation.
+
+\subsection{Modal coordinates}
+Choose a matrix $\Phi=[\vect\phi_1,\ldots,\vect\phi_N]$ whose columns satisfy
+\begin{equation}
+ \Phi^TM\Phi=I,\qquad \Phi^TK\Phi=\operatorname{diag}(\omega_1^2,\ldots,\omega_N^2).
+\end{equation}
+With $\vect x=\Phi\vect q$,
+\begin{equation}
+ \boxed{\vect q=\Phi^TM\vect x,\qquad \dot{\vect q}=\Phi^TM\vect v.}
+\end{equation}
+For the undamped, unforced system the equations separate:
+\begin{equation}\ddot q_j+\omega_j^2q_j=0,\qquad E_j=\tfrac12\dot q_j^2+\tfrac12\omega_j^2q_j^2.\end{equation}
+For general damping, $\Phi^TC\Phi$ is not diagonal, so the same modal coordinates still describe the motion but the modal equations can be coupled. We should not label these as independently damped modes unless that assumption is justified.
+To see why the basis exists, set $S=M^{-1/2}KM^{-1/2}$. It is real symmetric, so $S=U\Lambda U^T$ with $U^TU=I$; $\Phi=M^{-1/2}U$ satisfies both normalization identities. Multiplying the transformed full equation by $\Phi^T$ gives
+\begin{equation}
+ \ddot{\vect q}+(\Phi^TC\Phi)\dot{\vect q}+\Lambda\vect q=\Phi^T\vect F.
+\end{equation}
+For proportional damping $C=\alpha M+\beta K$, the modal damping is diagonal, $\alpha I+\beta\Lambda$. In general, the modal energy rate is $\dot E_j=\dot q_j[(\Phi^T\vect F)_j-(\Phi^TC\Phi\dot{\vect q})_j]$. Summing $E_j$ gives the mechanical energy because $\Phi$ diagonalizes both quadratic forms. For fixed parameters and no forcing or damping, each $E_j$ is conserved. A mass-normalized $q_j$ has units $\sqrt{\mathrm{kg}}\,\mathrm m$, not meters.
+
+\subsection{Superposition, beats, and energy exchange}
+For identical masses and outer springs, use displacement-valued coordinates $u=(x_1+x_2)/2$ and $w=(x_1-x_2)/2$. These differ from the mass-normalized coordinates by $q_s=\sqrt{2m}u$ and $q_a=\sqrt{2m}w$. Adding and subtracting the conservative equations yields $\ddot u+\omega_s^2u=0$ and $\ddot w+\omega_a^2w=0$. For $x_1(0)=A$, $x_2(0)=0$, and both velocities zero, $u(0)=w(0)=A/2$. Thus
+\begin{align}
+ x_1(t)&=\tfrac A2[\cos(\omega_st)+\cos(\omega_at)]
+ =A\cos(\bar\omega t)\cos(\delta\omega t/2),\\
+ x_2(t)&=\tfrac A2[\cos(\omega_st)-\cos(\omega_at)]
+ =A\sin(\bar\omega t)\sin(\delta\omega t/2),
+\end{align}
+where $\bar\omega=(\omega_a+\omega_s)/2$ and $\delta\omega=\omega_a-\omega_s$. The absolute amplitude envelopes are $A|\cos(\delta\omega t/2)|$ and $A|\sin(\delta\omega t/2)|$. For positive coupling their first exchange occurs at $t_{\rm tr}=\pi/\delta\omega$ and the envelope repeats at $T_{\rm beat}=2\pi/\delta\omega$ (the signed modulation repeats at $4\pi/\delta\omega$). These are exact envelope time scales, not a claim of exact transfer of all mechanical energy. At $k_c=0$ no exchange occurs. Pure-mode initial conditions excite only one frequency and do not beat.
+
+For $k_c/k\ll1$, expanding $\omega_a=\omega_s\sqrt{1+2k_c/k}$ gives
+\begin{equation}
+ \delta\omega\simeq\frac{k_c}{m\omega_s},\qquad T_{\rm beat}\simeq\frac{2\pi\sqrt{mk}}{k_c}.
+\end{equation}
+Define local energies $e_i=mv_i^2/2+kx_i^2/2$ and link energy $e_c=k_c(x_2-x_1)^2/2$. Exactly, $\dot e_1=k_c(x_2-x_1)v_1$, $\dot e_2=-k_c(x_2-x_1)v_2$, and $\dot e_c=-\dot e_1-\dot e_2$. For weak coupling, neglecting slow envelope derivatives and the small coupling energy gives $e_1\simeq (kA^2/2)\cos^2(\delta\omega t/2)$, $e_2\simeq (kA^2/2)\sin^2(\delta\omega t/2)$. The total exact initial energy is $(k+k_c)A^2/2$. In contrast to local energy exchange, the conservative modal energies remain fixed: $E_s=kA^2/4$ and $E_a=(k+2k_c)A^2/4$. Equal initial modal coordinate amplitudes therefore do not imply equal modal energies. This interference picture is the explanation for the beating demo.
+
+\section{Center of mass and relative motion}
+The center of mass is a useful collective observable:
+\begin{equation}
+ x_{\com}=\frac{\sum_i m_ix_i}{M_T},\qquad
+ v_{\com}=\frac{\sum_i m_i\dot x_i}{M_T},\qquad M_T=\sum_i m_i.
+\end{equation}
+For two masses also define $r=x_2-x_1$. In the equal-mass, equal-outer-spring, equal-damping case, $R=(x_1+x_2)/2$ and $r=x_2-x_1$ satisfy
+\begin{align}
+ m\ddot R+b\dot R+kR&=\tfrac12(F_1+F_2),\\
+ m\ddot r+b\dot r+(k+2k_c)r&=F_2-F_1.
+\end{align}
+Thus $R$ tracks collective motion while $r$ tracks internal deformation, and the two coordinates decouple in the symmetric case. A COM spectrum or response can differ from the spectrum of either mass because out-of-phase contributions may cancel. For anchored springs, the COM is not force-free: the walls exert external forces on the mass system.
+
+\section{Energy transfer and power balance}
+The mechanical energy of the $N$-mass linear system is
+\begin{equation}
+ \boxed{E=T+V=\tfrac12\dot{\vect x}^TM\dot{\vect x}+\tfrac12\vect x^TK\vect x.}
+\end{equation}
+For two masses,
+\begin{equation}
+ V=\tfrac12k_1x_1^2+\tfrac12k_2x_2^2+\tfrac12k_c(x_2-x_1)^2.
+\end{equation}
+Differentiate $E$ and substitute $M\ddot{\vect x}=\vect F-C\dot{\vect x}-K\vect x$:
+\begin{align}
+ \frac{\dd E}{\dd t}&=\dot{\vect x}^T(M\ddot{\vect x}+K\vect x)\\
+ &=\dot{\vect x}^T\vect F(t)-\dot{\vect x}^TC\dot{\vect x}.
+\end{align}
+\begin{resultbox}
+\begin{equation}
+ \boxed{\frac{\dd E}{\dd t}=P_{\mathrm{in}}-P_{\mathrm{loss}},\quad
+ P_{\mathrm{in}}=\vect v^T\vect F,\quad P_{\mathrm{loss}}=\vect v^TC\vect v\ge 0.}
+\end{equation}
+\end{resultbox}
+The instantaneous input power can be negative (the drive can take energy back). However, with physical viscous damping the instantaneous loss magnitude is nonnegative. Integrating,
+\begin{equation}
+ W_{\mathrm{in}}(t)=\int_0^t P_{\mathrm{in}}(s)\,\dd s,\qquad
+ Q_{\mathrm{loss}}(t)=\int_0^t P_{\mathrm{loss}}(s)\,\dd s.
+\end{equation}
+The ideal energy identity is
+\begin{equation}
+ \boxed{E(t)=E(0)+W_{\mathrm{in}}(t)-Q_{\mathrm{loss}}(t).}
+\end{equation}
+A useful solver diagnostic is the residual
+\begin{equation}
+ \boxed{\mathcal E_{\mathrm{bal}}(t)=E(t)-E(0)-W_{\mathrm{in}}(t)+Q_{\mathrm{loss}}(t),}
+\end{equation}
+which should approach zero as the numerical approximation is refined. We must integrate the work and losses with a compatible quadrature method. Energy assigned to an individual mass is \emph{not uniquely defined} unless we specify how coupling-spring energy is divided; the coupling-spring energy itself should be plotted separately.
+
+\section{Driven steady-state response}
+Let the drive be harmonic at angular frequency $\Omega$:
+\begin{equation}
+ \vect F(t)=\operatorname{Re}\!\left[\widehat{\vect F}\,e^{i\Omega t}\right],\qquad
+ \vect x_{\mathrm{ss}}(t)=\operatorname{Re}\!\left[\widehat{\vect X}\,e^{i\Omega t}\right].
+\end{equation}
+Then $\dot{\vect x}\mapsto i\Omega\widehat{\vect X}$ and $\ddot{\vect x}\mapsto-\Omega^2\widehat{\vect X}$, so
+\begin{resultbox}
+\begin{equation}
+ \boxed{\underbrace{(K-\Omega^2M+i\Omega C)}_{D(\Omega)}\widehat{\vect X}=\widehat{\vect F}.}
+\end{equation}
+\end{resultbox}
+Here $D(\Omega)$ is the \emph{dynamic stiffness matrix}. We solve this complex linear system numerically; we do not explicitly invert $D$. Each component has amplitude $A_i=|\widehat X_i|$ and phase $\phi_i=\arg\widehat X_i$ relative to the chosen complex drive convention.
+
+For the two-mass model driven only at mass 1, define
+\begin{align}
+ d_1&=k_1+k_c-m_1\Omega^2+i\Omega b_1,\\
+ d_2&=k_2+k_c-m_2\Omega^2+i\Omega b_2,\\
+ \Delta&=d_1d_2-k_c^2.
+\end{align}
+Solving $D\widehat{\vect X}=(F_0,0)^T$ yields
+\begin{equation}
+ \boxed{\widehat X_1=\frac{F_0d_2}{\Delta},\qquad
+ \widehat X_2=\frac{F_0k_c}{\Delta}.}
+\end{equation}
+The complex COM and relative responses are
+\begin{equation}
+ \widehat X_{\com}=\frac{m_1\widehat X_1+m_2\widehat X_2}{m_1+m_2},\qquad
+ \widehat R=\widehat X_2-\widehat X_1.
+\end{equation}
+Peaks in $|\widehat X_i(\Omega)|$ need not occur \emph{exactly} at undamped natural frequencies, especially with damping or when a particular drive/measurement location suppresses a mode. In the undamped case the steady-state formula is singular at an excited resonance; numerical plots must explicitly handle or mask singular points.
+\subsection{Antiresonance and drive selectivity}
+For $F_0\ne0$, $k_c>0$, and $b_1=b_2=0$, the numerator of $\widehat X_1$ vanishes at
+\begin{equation}\boxed{\Omega_{\rm ar}=\sqrt{(k_2+k_c)/m_2}.}\end{equation}
+At this frequency $d_2=0$, $\Delta=-k_c^2\ne0$, and $\widehat X_2=-F_0/k_c$. The driven mass is stationary in the particular harmonic solution because the coupling force cancels the drive. The other mass is not stationary. With small nonzero $b_2$, $d_2$ is complex and the zero becomes a finite minimum (whose location need not exactly equal $\Omega_{\rm ar}$). If only mass 2 is driven, swap the indices: the driven mass has an ideal zero at $\sqrt{(k_1+k_c)/m_1}$. With $k_c=0$ the undriven oscillator has no forced response and the apparent numerator zero can cancel a determinant factor; do not interpret it as antiresonance. For symmetric positive coupling the ideal antiresonance lies between the two undamped frequencies. With equal forces on equal masses only the symmetric mode is forced; opposite forces select the antisymmetric mode. For phase measurements, $\arg \widehat X_i$ is referenced to $\cos\Omega t$; phase relative to a particular nonzero drive is $\arg(\widehat X_i/\widehat F_j)$. At vanishing response phase is undefined. In the symmetric system the antisymmetric mode cancels in the COM observable, even when the individual amplitudes are large.
+
+The algebraic solution describes a particular periodic motion at nonsingular frequencies, not necessarily the long-time limit: undamped transients persist. Mask singular/ill-conditioned dynamic stiffness values and report residuals; do not fabricate finite resonance amplitudes. For a periodic damped steady state, cycle averages obey $\langle P_{\rm in}\rangle=\langle P_{\rm loss}\rangle$, with $\langle P_{\rm loss}\rangle=\Omega^2\widehat{\vect X}^{\dagger}C\widehat{\vect X}/2$ and $\langle P_{\rm in}\rangle=\operatorname{Re}[(i\Omega\widehat{\vect X})^{\dagger}\widehat{\vect F}]/2$. This provides an independent frequency-domain check.
+
+\section{From physics equations to a numerical model}
+Define the $2N$-component state
+\begin{equation}
+ \vect y=\begin{pmatrix}\vect x\\\vect v\end{pmatrix},\qquad
+ \dot{\vect y}=f(t,\vect y)=\begin{pmatrix}
+ \vect v\\M^{-1}[\vect F(t)-C\vect v-K\vect x]
+ \end{pmatrix}.
+\end{equation}
+For the actual implementation, $M$ is diagonal so division by the mass array is sufficient; no matrix inverse is necessary. A fixed simulation timestep $h$ allows a simple reproducible RK4 solver:
+\begin{align}
+ \vect k_1&=f(t_n,\vect y_n),\\
+ \vect k_2&=f(t_n+h/2,\vect y_n+h\vect k_1/2),\\
+ \vect k_3&=f(t_n+h/2,\vect y_n+h\vect k_2/2),\\
+ \vect k_4&=f(t_n+h,\vect y_n+h\vect k_3),\\
+ \vect y_{n+1}&=\vect y_n+\frac{h}{6}(\vect k_1+2\vect k_2+2\vect k_3+\vect k_4).
+\end{align}
+We can compare RK4 against Euler and Euler--Cromer for accuracy and energy drift. In general the time step must resolve the largest relevant natural frequency and the drive frequency; the exact acceptable value should be tested by convergence, not chosen solely by a fixed rule of thumb. The display refresh rate (e.g. 60 frames/s) should not control the numerical timestep.
+\subsection{Integrator comparisons and stability}
+Forward Euler gives $\vect y_{n+1}=\vect y_n+h f(t_n,\vect y_n)$; Euler--Cromer updates $\vect v_{n+1}=\vect v_n+h\vect a(t_n,\vect x_n,\vect v_n)$ first and then $\vect x_{n+1}=\vect x_n+h\vect v_{n+1}$. Both are first order globally; RK4 is fourth order globally for smooth problems at fixed final time. For an undamped mode, forward Euler multiplies the energy by $1+(h\omega)^2$ each step, hence it grows artificially. Euler--Cromer is bounded for $0<h\omega<2$ in the conservative SHO, but it does not conserve the exact energy each step. RK4 has stability polynomial $R(z)=1+z+z^2/2+z^3/6+z^4/24$ and is stable along the imaginary axis for $|h\omega|\le\sqrt8$; accuracy requires much smaller $h\omega$. For damped systems inspect the full state matrix
+\begin{equation}
+ L=\begin{pmatrix}0&I\\-M^{-1}K&-M^{-1}C\end{pmatrix}.
+\end{equation}
+A large damping rate can also impose a severe explicit timestep constraint. Check $|R(h\lambda)|\le1$ for eigenvalues $\lambda$ of $L$ (a stability screen, not a proof of accuracy for nonnormal matrices). Start with $h=0.005\,\mathrm s$ for the reference preset and reduce as necessary to resolve the fastest mode, drive, and decay rate. For stiff choices warn the user or offer an independently validated implicit reference solver.
+
+Integrate $W$ and $Q$ as extra state variables with derivatives $\dot W=\vect v^T\vect F$ and $\dot Q=\vect v^TC\vect v$ using the same RK4 stages as the state. Otherwise lower-order quadrature can dominate the energy residual. When coefficients or initial conditions change, reset the run and its energy baseline; the fixed-parameter energy identity does not account for parametric work.
+
+For a fixed duration and identical sample times, compare $h,h/2,h/4$ against the exact SHO or modal solution. For a positive-frequency conservative mode,
+\begin{equation}
+ q_j(t)=q_j(0)\cos\omega_jt+\frac{\dot q_j(0)}{\omega_j}\sin\omega_jt.
+\end{equation}
+Use the zero-mode formula separately. Define $e_x(h)=\max_n\|\vect x_h(t_n)-\vect x_{\rm ref}(t_n)\|_\infty$, with a corresponding velocity error, and $e_E(h)=\max_n|\mathcal E_{\rm bal}(t_n)|/E_{\rm scale}$, where $E_{\rm scale}$ is a positive documented characteristic energy (e.g. the maximum of initial energy and cumulative absolute work/loss scales). Observed order is $p=\log_2[e_x(h)/e_x(h/2)]$. Record phase error from the complex fitted amplitude when nonzero; compare phase differences modulo $2\pi$. Proposed targets for the default well-resolved RK4 benchmarks are relative displacement/velocity errors below $10^{-3}$, energy residual below $10^{-4}$ on a documented energy scale, and observed order near four before roundoff dominates. These are acceptance targets, not measured accuracies. Report actual convergence and refine rather than loosen tests to hide a failure.
+
+\section{What to measure and plot}
+\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}X@{}}
+\toprule
+\textbf{View} & \textbf{Physics represented}\\\midrule
+Mass animation & $x_i$, optional $v_i$ arrows, drive arrows, spring extension and COM marker.\\
+Displacements/velocities & $x_i(t)$, $v_i(t)$ and $x_{\com}(t)$; optionally relative displacement $r(t)$.\\
+Phase portraits & $(x_i,v_i)$ for every mass and $(x_{\com},v_{\com})$ for collective motion.\\
+Energy and loss & $T,V,E,W_{\mathrm{in}},Q_{\mathrm{loss}},\mathcal E_{\mathrm{bal}}$ and coupling-spring energy.\\
+Normal modes & Frequencies, mode shapes, modal coordinates $q_j(t)$, projected modal energies.\\
+Spectra & FFT amplitude of $x_i$ and COM; distinguish $f$ in Hz from $\omega=2\pi f$ in rad/s.\\
+Forced response & Analytical $A_i(\Omega)$, $\phi_i(\Omega)$ and COM amplitude; optional measured numerical points.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Steady-state measurement needs care}
+For damped systems, the initial transient usually decays and a driven periodic response remains. To measure amplitude, we should use a fixed number of \emph{complete drive cycles} after a transient-removal interval and fit
+\begin{equation}
+ x_i(t)\approx a_i\cos(\Omega t)+b_i\sin(\Omega t)+c_i.
+\end{equation}
+With the $\cos$ convention, the corresponding amplitude is $\sqrt{a_i^2+b_i^2}$ and phase is $\operatorname{atan2}(-b_i,a_i)$. However, a fixed transient cutoff may fail for very weak damping. This needs an explicit steady-state criterion or warning in the GUI.
+\subsection{Measurement algorithm and exceptional cases}
+Construct a design matrix $H$ with row $[\cos(\Omega t_n),\sin(\Omega t_n),1]$. Solve $H\bm\beta_i\simeq\bm x_i$ by QR/SVD least squares rather than explicitly inverting $H^TH$. If $\bm\beta_i=(a_i,b_i,c_i)^T$, the measured complex response is $a_i-i b_i$. Fit the mass-weighted COM time series by the same method (equivalently mass-average the complex coefficients, not the amplitudes). Track fit residual and conditioning. Use uniformly spaced samples, avoid counting both endpoints of a periodic window twice, and resolve the drive with at least 50 samples per cycle for fitting.
+
+If all eigenvalues of $L$ have negative real part, estimate the slowest decay rate $\gamma=-\max\operatorname{Re}\lambda>0$. Discard at least $\max(5T_D,7/\gamma)$, with $T_D=2\pi/\Omega$, then fit two consecutive windows of five complete periods. Require changes in the complex coefficients and the harmonic fit residual to fall below documented absolute-plus-relative tolerances (initial proposal: $10^{-6}\,\mathrm m$ absolute and $10^{-3}$ relative). Extend the run if necessary, with a maximum duration and a cancellation option; near degeneracy or very slow decay the eigenvalue estimate alone is insufficient. Label a failed check as unconverged, not a valid steady state. For comparison with theory, use $|\widehat X_{\rm fit}-\widehat X_{\rm theory}|$ with the same mixed tolerance. Suppress phase below the amplitude threshold.
+
+At $\Omega=0$ the force is constant, $\vect F=\operatorname{Re}\widehat{\vect F}$: solve $K\vect x=\vect F$ only if compatible, and report static displacement rather than an oscillation phase. Singular free--free cases can have unbounded translation under net force or nonunique equilibria. If the drive is zero, report no forced response; natural transients may still be present. In undamped or nondecaying systems, ordinary transient rejection cannot establish an attracting steady state. A nonsingular particular solution can still be tested by initializing $\vect x(0)=\operatorname{Re}\widehat{\vect X}$ and $\vect v(0)=\operatorname{Re}(i\Omega\widehat{\vect X})$; label it as a particular-solution test, not a converged sweep. At excited undamped resonance the bounded particular solution fails to exist.
+
+\subsection{Frequency spectra and phase space}
+For a uniformly sampled signal $s_n$ with spacing $\Delta t_s$, subtract its mean and apply a Hann window $w_n$ for exploratory spectra. The DFT $S_l=\sum_{n=0}^{N_s-1}w_n(s_n-\bar s)e^{-2\pi i ln/N_s}$ has bins $f_l=l/(N_s\Delta t_s)$, resolution $\Delta f=1/(N_s\Delta t_s)$ and Nyquist frequency $1/(2\Delta t_s)$. The single-sided amplitude estimate is $2|S_l|/\sum_n w_n$ for interior positive bins (do not double DC or the Nyquist bin). Leakage and finite resolution limit peak accuracy; do not confuse spectral peaks with analytical eigenfrequencies. Longer records resolve close modes. For each mass and the COM, plot $(x,v)$; a pure undamped SHO has $x^2/A^2+v^2/(A^2\omega^2)=1$, while a single-frequency driven steady state traces an ellipse determined by its measured amplitude and drive frequency. Mixed modes need not trace an ellipse.
+
+\section{Proposed validation cases}
+\begin{enumerate}
+ \item \textbf{One-mass limit:} set $N=1$, $C=F=0$ and check $x(t)$ against the exact cosine solution.
+ \item \textbf{Symmetric normal modes:} use $m_1=m_2=m$, $k_1=k_2=k$ and compare computed $\omega_{\mathrm s}$ and $\omega_{\mathrm a}$ with the formulas above.
+ \item \textbf{Pure mode excitation:} initial states proportional to $(1,1)$ or $(1,-1)$ should stay on that mode without damping/drive.
+ \item \textbf{Conservative energy:} $E(t)$ should remain close to $E(0)$, with error decreasing as $h$ is reduced.
+ \item \textbf{Damped, undriven:} mechanical energy should be nonincreasing for physical $C$.
+ \item \textbf{Driven and damped:} verify $E(t)-E(0)=W_{\mathrm{in}}-Q_{\mathrm{loss}}$ to numerical tolerance.
+ \item \textbf{Frequency response:} fit a long-time numerical run and compare amplitude/phase with the algebraic solution.
+\end{enumerate}
+\subsection{Frozen analytical benchmarks and experiment protocol}
+The common baseline from the build plan is $m_1=m_2=1\,\mathrm{kg}$, $k_1=k_2=9\,\mathrm{N/m}$, $k_c=4\,\mathrm{N/m}$, $x(0)=(0.1,0)\,\mathrm m$, $v(0)=0$, and $h=0.005\,\mathrm s$. For conservative tests set drive and damping to zero. For forced tests use $b_1=b_2=0.2\,\mathrm{N\,s/m}$ and $F_1=1\cos(\Omega t)\,\mathrm N$, $F_2=0$.
+\begin{center}
+\begin{tabular}{@{}ll@{}}\toprule
+Quantity & Exact or analytically predicted value\\\midrule
+Symmetric frequency & $3\,\mathrm{rad/s}$\\
+Antisymmetric frequency & $\sqrt{17}\simeq4.1231\,\mathrm{rad/s}$\\
+Ideal antiresonance & $\sqrt{13}\simeq3.6056\,\mathrm{rad/s}$\\
+First envelope exchange & $\pi/(\sqrt{17}-3)\simeq2.7972\,\mathrm s$\\
+Beat period & $2\pi/(\sqrt{17}-3)\simeq5.5945\,\mathrm s$\\
+Initial conservative energy & $0.065\,\mathrm J$\\
+Initial symmetric / antisymmetric energies & $0.0225 / 0.0425\,\mathrm J$\\\bottomrule
+\end{tabular}
+\end{center}
+The baseline coupling is not weak; use $k_c=0.5\,\mathrm{N/m}$ with all other conservative parameters unchanged for a clearer slow-envelope experiment. Use two pure-mode and one displaced-mass preset, test zero coupling, and include a free--free chain with zero net force and known constant COM velocity. Generate a coupling sweep of exact and measured beat periods, amplitude/phase response for both masses and COM, energy/work/loss/residual plots, and a convergence plot for the three integrators. Save the physical parameters, timestep, solver, sample interval, fit window and numerical status with every figure. Compare all numerical values to analytic predictions; collect actual output in the results section of the report rather than inserting hypothetical results here.
+
+\section{Model scope and limitations}
+The theory treats ideal massless linear springs, point masses, one-dimensional motion and linear viscous damping. It excludes spring inertia, collisions, geometric nonlinearities, friction thresholds and noise. The primary scientific demonstration is the two-mass system; the general chain and inter-mass damping are extensions. All parameters are fixed within an experiment. Frequencies are angular frequencies in rad/s unless explicitly reported in Hz; forces are in N, displacements in m, energies in J and powers in W. The simulator should expose parameter limits and distinguish exact analytical results, numerical approximations and visualization scaling. The application must be tested before numerical performance or measured results are claimed.
+
+\section*{Reading and implementation references}
+\addcontentsline{toc}{section}{Reading and implementation references}
+\begin{itemize}
+ \item J. R. Taylor, \emph{Classical Mechanics}: oscillations, damping, driving, and coupled modes (consult relevant course sections).
+ \item SciPy generalized symmetric eigenvalue solver: \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.eigh.html}.
+ \item Qt for Python graphics scene documentation: \href{https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/QGraphicsScene.html}{QGraphicsScene reference}.
+ \item PyQtGraph plotting documentation: \href{https://pyqtgraph.readthedocs.io/en/latest/api_reference/graphicsItems/plotdataitem.html}{PlotDataItem reference}.
+\end{itemize}
+
+\end{document}

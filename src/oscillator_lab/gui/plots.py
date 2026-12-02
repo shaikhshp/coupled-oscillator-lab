@@ -30,6 +30,7 @@ class _Page(W.QWidget):
         for text, seconds in [('Last 15 s', 15), ('Last 30 s', 30), ('Full history', 0)]:
             self.interval.addItem(text, seconds)
         self.tools.addWidget(self.interval)
+        self.interval.setToolTip('Windows use only the retained samples, not the recording file.')
         self.channels = W.QHBoxLayout()
         self.layout_box.addLayout(self.channels)
         self.plot = pg.PlotWidget(background='w')
@@ -105,6 +106,9 @@ class LabPlots(W.QTabWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.history = self.sim = self.modes = None
+        self._fft_timer = QtCore.QTimer(self)
+        self._fft_timer.setSingleShot(True)
+        self._fft_timer.timeout.connect(self._redraw)
         self.pages = {}
         for name, choices in [('Time', ['Position', 'Velocity']),
                               ('Energy', ['Budget', 'Power', 'Balance', 'Kinetic split', 'Local and link']),
@@ -180,6 +184,7 @@ class LabPlots(W.QTabWidget):
         self.result.setText('\n'.join(summary))
 
     def _redraw(self, *_):
+        self._fft_timer.stop()
         self._next_fft = 0
         self.refresh(self.history, self.sim)
 
@@ -189,6 +194,8 @@ class LabPlots(W.QTabWidget):
         if self.modes is None or not isinstance(p, _Page):
             return
         view = p.view.currentText()
+        if p.title == 'Modes':
+            p.interval.setEnabled(view != 'Shape')
         j = self.table.currentRow()
         if p.title == 'Modes' and view == 'Shape' and j >= 0:
             if p.shape is None or p.shape[0] != j:
@@ -223,7 +230,11 @@ class LabPlots(W.QTabWidget):
                 return history[key][s, i] if i < self.config.n else history[key+'_cm'][s]
 
             if p.title == 'FFT':
-                if monotonic() < self._next_fft:
+                remaining = self._next_fft - monotonic()
+                if remaining > 0 and len(t) > 1:
+                    # A pause or a single step may be the last refresh delivered.
+                    if not self._fft_timer.isActive():
+                        self._fft_timer.start(max(1, int(remaining * 1000)))
                     return
                 self._next_fft = monotonic() + .25
                 axes = ('Sampled frequency', view, 'Displacement amplitude', 'm')

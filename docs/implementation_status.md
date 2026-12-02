@@ -42,9 +42,11 @@ Each completed experiment needs a runner invocation, JSON preset, unit-labeled r
 | C | `[x]` | Both masses and COM: analytical amplitude/phase curves, raw accepted windows and measured phasors. | [Comparison metrics](../results/headless/response/manifest.json) |
 | D | `[ ]` | Damping effects: decay, resolved peak heights and widths. First experiment to defer if necessary. | - |
 | E | `[x]` | Conservative and forced budgets, modal energies, and full trajectories versus exact solutions. | [Energy manifest](../results/headless/energy/manifest.json) |
-| F | `[x]` | Equal-duration Euler, Euler-Cromer, and RK4 runs: peak drift and error versus step size. | [Convergence table](../results/headless/convergence/convergence.csv) |
+| F | `[~]` | Verified peak drift and error versus step size. The build plan also calls for drift versus time for each integrator; this figure is outstanding. | [Convergence table](../results/headless/convergence/convergence.csv) |
 
 ## Evidence log
+
+**2026-12-01 independent hardening audit:** See [findings, action inventory, remaining spec gaps and commands](audit.md). Baseline 149 tests; after fixes, 174 passed (six expected numerical warnings) both locally and from the non-editable wheel installed in a fresh virtual environment. Native Wayland smoke passed including five measured sweep points. No prior tests or features removed. M6 human reproduction/rehearsal remains open.
 
 Enter exact commands actually run (or manual checks actually performed), environment, observed result including failures, and artifact path.
 

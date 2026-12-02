@@ -188,4 +188,7 @@ class Playback(QObject):
         out = self._file
         self._file = self._writer = None
         if out is not None:
-            out.close()
+            try:
+                out.close()
+            except OSError as exc:
+                self.failed.emit(f'Recording may be incomplete: {exc}')
