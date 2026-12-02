@@ -1,6 +1,6 @@
 # Coupled oscillator lab: implementation status
 
-**Current gate:** M0-M2 verified. The headless analysis and experiment portion of M4 is verified independently of M3. M3 (desktop) has not started; M4 is not a completed desktop gate.
+**Current gate:** M0-M5 verified on this Linux development machine. M6 group reproduction and presentation sign-off remain open.
 
 Physics authority: [analytical notes](physics_notes.tex). Feature requirements: [build plan](build_plan.md). Verification rules: [AGENTS.md](../AGENTS.md). Record specification conflicts and resolutions in `docs/model_decisions.md` during M0.
 
@@ -17,11 +17,11 @@ Suggested owners: A = mechanics, B = numerics and analysis, C = GUI and integrat
 | M0 Contracts and packaging | A/B/C | Planning | `[x]` | Editable install, validated immutable inputs, baseline JSON round trip and identical reset. | `tests/test_baseline.py`, `tests/test_model.py`, `tests/test_guards.py`; install log below |
 | M1 Headless two-mass engine | A/B | M0 | `[x]` | Hand-derived matrices and force signs; 30 s conservative trajectory with energy. | `trajectory.csv` (generated locally; command below) |
 | M2 Modes, energy, and accuracy | A/B | M1 | `[x]` | Exact trajectories, degenerate subspaces, free modes, COM, damped loss, driven balance and step refinement. | `tests/test_solver_reference.py`, `tests/test_model.py`; numerical results below |
-| M3 Two-mass desktop (Tier A) | C with A/B | M2 | `[ ]` | Launch default scene; verify run/pause, one-step, restart, invalid edits, and Apply + Restart. Check signed arrows, COM marker, time/phase/energy/mode views against samples. Display toggles leave trajectory unchanged. Analytical response agrees with independent two-mass formula. | - |
-| M4 Two-mass measurements and exports | B/C | M2 for headless; M3 for desktop | `[~]` | Verified response, fit, numerical sweep, cooperative cancellation, FFT, convergence, raw data and figure exports. Qt worker progress, stale-result rejection, shutdown, and desktop export actions not implemented. | [Sweep measurements](../results/headless/response/measured.csv); `tests/test_response_export.py`, `tests/test_sweep.py`, `tests/test_spectral_convergence.py` |
-| M5 Chain extension (Tier B) | A/B/C | M4 | `[ ]` | Verify N=3 forces by hand; verify free-free COM with no external force, zero modes, degeneracy, and non-diagonal modal damping. Exercise fixed-fixed, fixed-free, and free-free boundaries and 2 -> 8 -> 1 -> 3 -> 2 resizing without stale items or two-mass regressions. | - |
+| M3 Two-mass desktop (Tier A) | C with A/B | M2 | `[x]` | Native scene, playback, draft validation, plots and mode excitation; display controls leave solver unchanged. | `tests/test_gui_{scene,editor,playback,plots,main}.py`, [actual time view](screenshots/two-mass-time.png) |
+| M4 Two-mass measurements and exports | B/C | M3 | `[x]` | FFT, sweep generation invalidation, cancellation, shutdown, configuration round trips, CSV, recording and PNG exports. | `tests/test_gui_response.py`, `tests/test_gui_main.py`, [native response view](screenshots/two-mass-response.png) |
+| M5 Chain extension (Tier B) | A/B/C | M4 | `[x]` | Hand-checked matrix/COM/zero-mode suite retained. All tabs exercised across 2 -> 8 -> 1 -> 3 -> 2; fixed-free chain displayed on Wayland. | `tests/test_model.py`, `tests/test_gui_main.py`, [four-mass capture](screenshots/four-mass-time.png) |
 | M6 Submission verification | A/B/C | M4 for two-mass release; M5 for chain claims | `[ ]` | Second member installs, runs tests, and regenerates figures. Record offscreen and actual desktop checks separately; if no display, leave desktop sign-off pending. Deliver tested dependency constraints, README, report, provenance, limitations, and rehearsed 3-5 minute demo. | - |
-| Stretch features (Tier C) | A/B/C | Verified A/B | `[D]` | Drag input, editable link dashpots, split-run comparison, animated mode previews, arbitrary forcing, and video deferred to protect tested release. Add a separate acceptance check for any promoted feature. | - |
+| Stretch features (Tier C) | A/B/C | Verified A/B | `[D]` | Link dashpots available in the editor. Drag input, split-run comparison, animated mode previews, arbitrary forcing, and video deferred. | `tests/test_gui_editor.py` |
 
 ## Frozen validation references
 
@@ -46,7 +46,7 @@ Each completed experiment needs a runner invocation, JSON preset, unit-labeled r
 
 ## Evidence log
 
-Enter exact commands actually run (or manual checks actually performed), environment, observed result including failures, and artifact path. Offscreen Qt and real desktop verification remain pending.
+Enter exact commands actually run (or manual checks actually performed), environment, observed result including failures, and artifact path.
 
 | Date | ID | Command or check | Actual result / artifact | Remaining action |
 |---|---|---|---|---|
@@ -63,6 +63,14 @@ Enter exact commands actually run (or manual checks actually performed), environ
 | 2026-12-01 | Headless regression | `.venv/bin/python -m pytest -q` | 92 passed, 1 expected Euler warning in 4.87 s. Includes recomputing exported phasors via Fourier projection and independently checking energy CSVs with a Cartesian DOP853 reference. | No GUI or Qt tests claimed. |
 
 ### Numerical evidence (maximum absolute errors over sampled times)
+
+**Desktop verification, 2026-12-01.** `.venv/bin/python -m pip install -e '.[dev]'` installed the editable desktop package (PySide6 6.12.1, PyQtGraph 0.14.0). During integration, malformed JSON with an array root escaped the load handler; fixed root validation and retained the regression test. Intermediate component runs flagged time-window boundary/camera-fit assertions; both pass in the combined suite. Native inspection found inconsistent response colors and a line across a wrapped-phase branch cut; both corrected before final capture.
+
+- `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q`: 149 passed, 1 expected forward-Euler warning, 12.04 s.
+- `.venv/bin/python -m pytest -q tests/test_gui_main.py`: 11 passed in 5.48 s on the native desktop.
+- `.venv/bin/python scripts/capture_desktop.py`: real exposed Wayland window on eDP-1, four 1126 x 1296 PNGs under `docs/screenshots/`. Time/energy/response at 9.050 simulated seconds; four-mass chain at 8.065 s. Five measured response points converged (2.5-4.5 rad/s), maximum complex error 0.000164 m. Step, pause, restart and close exercised. This is a desktop smoke test, not a general frame-rate guarantee. At narrow editor widths use the table's horizontal scrollbar for additional masses.
+
+**Earlier headless measurements:**
 
 - Baseline conservative: exact symmetric/antisymmetric superposition versus RK4 gave `1.0363e-8 m` position error, `4.1287e-8 m/s` velocity error and `2.9322e-10 J` energy drift (about `4.51e-9` of initial energy). Position and velocity scales for comparison: `0.1 m` and `0.05*(3+sqrt(17)) m/s`.
 - Asymmetric forced/damped test including a link dashpot: production RK4 versus a separately written scalar force/power RHS integrated with SciPy DOP853, 8 s, h=0.005 s. Maximum differences: `5.3475e-10 m`, `1.4486e-9 m/s`, `7.2187e-10 J` work, `3.2645e-10 J` heat. Maximum absolute energy-budget residual `4.4828e-10 J`.

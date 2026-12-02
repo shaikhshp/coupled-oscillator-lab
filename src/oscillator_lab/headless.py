@@ -14,6 +14,8 @@ from .physics.simulator import Simulator
 
 def load_run(path, conservative=False):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object containing an SI preset")
     if data.get("schema_version") != 1 or data.get("units") != "SI":
         raise ValueError("Expected a version 1 SI preset")
     config = SystemConfig(**data["system"])
