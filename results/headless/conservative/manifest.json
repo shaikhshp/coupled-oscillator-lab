@@ -1,0 +1,363 @@
+{
+  "command": ".venv/bin/python experiments/conservative.py results/headless/conservative",
+  "python": "3.13.9",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "matplotlib": "3.11.2",
+  "solver": "rk4",
+  "h_s": 0.005,
+  "sample_s": 0.02,
+  "masses_kg": [
+    1,
+    1
+  ],
+  "all_damping_drive_and_phases": 0,
+  "runs": {
+    "kc_0": {
+      "kc_N_m": 0,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 8,
+      "eigen_omega_rad_s": [
+        3.0,
+        3.0
+      ],
+      "phi_columns": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "max_x_error_m": 9.951680313147193e-10,
+      "max_v_error_m_s": 2.786527028217356e-09,
+      "max_com_error_m": 4.975840156573597e-10,
+      "max_relative_energy_drift": 2.531163056929131e-10,
+      "modal_initial_J": [
+        0.04500000000000001,
+        0.0
+      ],
+      "status": "completed"
+    },
+    "kc_0.5": {
+      "kc_N_m": 0.5,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 42,
+      "eigen_omega_rad_s": [
+        3.0,
+        3.1622776601683795
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 5.882940062830119e-09,
+      "max_v_error_m_s": 1.8250190731913807e-08,
+      "max_com_error_m": 2.6170061651585586e-09,
+      "max_relative_energy_drift": 1.5888711457634486e-09,
+      "modal_initial_J": [
+        0.0225,
+        0.025000000000000005
+      ],
+      "status": "completed"
+    },
+    "kc_1": {
+      "kc_N_m": 1,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 22,
+      "eigen_omega_rad_s": [
+        2.9999999999999996,
+        3.3166247903554
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 3.487450913556428e-09,
+      "max_v_error_m_s": 1.1188471010781242e-08,
+      "max_com_error_m": 1.3588581039471886e-09,
+      "max_relative_energy_drift": 1.0122138682788773e-09,
+      "modal_initial_J": [
+        0.022499999999999992,
+        0.027499999999999997
+      ],
+      "status": "completed"
+    },
+    "kc_2": {
+      "kc_N_m": 2,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 12,
+      "eigen_omega_rad_s": [
+        3.0,
+        3.605551275463989
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 2.4235255399740474e-09,
+      "max_v_error_m_s": 8.374657897713966e-09,
+      "max_com_error_m": 7.518568016437466e-10,
+      "max_relative_energy_drift": 8.314527955022299e-10,
+      "modal_initial_J": [
+        0.0225,
+        0.03249999999999999
+      ],
+      "status": "completed"
+    },
+    "kc_4": {
+      "kc_N_m": 4,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 12,
+      "eigen_omega_rad_s": [
+        3.0,
+        4.123105625617661
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 4.262949802186222e-09,
+      "max_v_error_m_s": 1.6735426711100843e-08,
+      "max_com_error_m": 7.51856733989531e-10,
+      "max_relative_energy_drift": 1.8044348237822305e-09,
+      "modal_initial_J": [
+        0.0225,
+        0.04250000000000001
+      ],
+      "status": "completed"
+    },
+    "kc_8": {
+      "kc_N_m": 8,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 8,
+      "eigen_omega_rad_s": [
+        3.0,
+        5.0
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 6.893552490557647e-09,
+      "max_v_error_m_s": 3.184207375550585e-08,
+      "max_com_error_m": 4.97583991371231e-10,
+      "max_relative_energy_drift": 4.055917379730545e-09,
+      "modal_initial_J": [
+        0.0225,
+        0.062499999999999986
+      ],
+      "status": "completed"
+    },
+    "symmetric": {
+      "kc_N_m": 4,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        0.1
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 8,
+      "eigen_omega_rad_s": [
+        3.0,
+        4.123105625617661
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 9.951680313147193e-10,
+      "max_v_error_m_s": 2.7865270299520795e-09,
+      "max_com_error_m": 9.951680313147193e-10,
+      "max_relative_energy_drift": 2.531163056929131e-10,
+      "modal_initial_J": [
+        0.09,
+        2.2469738990523134e-35
+      ],
+      "status": "completed"
+    },
+    "antisymmetric": {
+      "kc_N_m": 4,
+      "each_ground_N_m": 9.0,
+      "x0_m": [
+        0.1,
+        -0.1
+      ],
+      "v0_m_s": [
+        0,
+        0
+      ],
+      "end_s": 8,
+      "eigen_omega_rad_s": [
+        3.0,
+        4.123105625617661
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 4.96398389293563e-09,
+      "max_v_error_m_s": 1.950515000209707e-08,
+      "max_com_error_m": 3.686287386450715e-17,
+      "max_relative_energy_drift": 1.7058168211292468e-09,
+      "modal_initial_J": [
+        1.1895744171453423e-35,
+        0.17000000000000004
+      ],
+      "status": "completed"
+    },
+    "free_free": {
+      "kc_N_m": 4,
+      "each_ground_N_m": 0,
+      "x0_m": [
+        0.1,
+        0
+      ],
+      "v0_m_s": [
+        0.05,
+        -0.01
+      ],
+      "end_s": 8,
+      "eigen_omega_rad_s": [
+        0.0,
+        2.8284271247461903
+      ],
+      "phi_columns": [
+        [
+          0.7071067811865475,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          -0.7071067811865475
+        ]
+      ],
+      "max_x_error_m": 3.520490288178024e-10,
+      "max_v_error_m_s": 1.0711160604304215e-09,
+      "max_com_error_m": 6.106226635438361e-16,
+      "max_relative_energy_drift": 1.7444334865501787e-10,
+      "modal_initial_J": [
+        0.0004,
+        0.020900000000000005
+      ],
+      "status": "completed"
+    }
+  },
+  "method": "Full record, no transient removal. Frequencies use linearly interpolated rising zero crossings of x1+x2 and x1-x2. Beat times are first pi and 2pi crossings of their unwrapped relative phase from position and velocity scaled by measured frequencies. Finite sampling and RK4 phase error limit precision. This assumes symmetric masses/springs, equal initial modal displacement and zero velocity. At zero coupling no exchange occurs (empty period); eigenvectors there are not unique. Local energies exclude the link. Envelope exchange is not complete energy transfer; dashed energy curves in slow_envelope neglect link energy and envelope derivatives.",
+  "figures": {
+    "baseline": [
+      "kc_4"
+    ],
+    "slow_envelope": [
+      "kc_0.5"
+    ],
+    "coupling_sweep": [
+      "kc_0",
+      "kc_0.5",
+      "kc_1",
+      "kc_2",
+      "kc_4",
+      "kc_8"
+    ],
+    "modes_com": [
+      "symmetric",
+      "antisymmetric",
+      "free_free"
+    ]
+  }
+}

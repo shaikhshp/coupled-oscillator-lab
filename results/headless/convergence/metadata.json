@@ -1,0 +1,25 @@
+{
+  "preset": "preset.json",
+  "reference": "exact symmetric/antisymmetric superposition",
+  "methods": [
+    "euler",
+    "euler_cromer",
+    "rk4"
+  ],
+  "steps_s": [
+    0.04,
+    0.02,
+    0.01,
+    0.005
+  ],
+  "sample_dt_s": 0.04,
+  "samples": 51,
+  "sample_window_s": [
+    0,
+    2.0
+  ],
+  "fit_window": null,
+  "norm": "maximum absolute over shared sample times and masses",
+  "energy_scale_J": 0.065,
+  "status": "complete; forward Euler amplifies conservative oscillations"
+}

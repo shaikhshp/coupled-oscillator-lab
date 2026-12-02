@@ -1,6 +1,6 @@
 # Coupled oscillator lab: implementation status
 
-**Current gate:** M0-M2 verified for the headless solver. M3 (desktop) has not started. Do not expose variable N in the UI until M4 passes.
+**Current gate:** M0-M2 verified. The headless analysis and experiment portion of M4 is verified independently of M3. M3 (desktop) has not started; M4 is not a completed desktop gate.
 
 Physics authority: [analytical notes](physics_notes.tex). Feature requirements: [build plan](build_plan.md). Verification rules: [AGENTS.md](../AGENTS.md). Record specification conflicts and resolutions in `docs/model_decisions.md` during M0.
 
@@ -18,7 +18,7 @@ Suggested owners: A = mechanics, B = numerics and analysis, C = GUI and integrat
 | M1 Headless two-mass engine | A/B | M0 | `[x]` | Hand-derived matrices and force signs; 30 s conservative trajectory with energy. | `trajectory.csv` (generated locally; command below) |
 | M2 Modes, energy, and accuracy | A/B | M1 | `[x]` | Exact trajectories, degenerate subspaces, free modes, COM, damped loss, driven balance and step refinement. | `tests/test_solver_reference.py`, `tests/test_model.py`; numerical results below |
 | M3 Two-mass desktop (Tier A) | C with A/B | M2 | `[ ]` | Launch default scene; verify run/pause, one-step, restart, invalid edits, and Apply + Restart. Check signed arrows, COM marker, time/phase/energy/mode views against samples. Display toggles leave trajectory unchanged. Analytical response agrees with independent two-mass formula. | - |
-| M4 Two-mass measurements and exports | B/C | M3 | `[ ]` | Fit known complex sinusoid and well-damped simulated mass/COM responses; suppress undefined phase and flag singular or unsettled points. Test FFT units/scaling, worker cancellation, stale results, and shutdown. Reproduce an exported measurement from its settings. | - |
+| M4 Two-mass measurements and exports | B/C | M2 for headless; M3 for desktop | `[~]` | Verified response, fit, numerical sweep, cooperative cancellation, FFT, convergence, raw data and figure exports. Qt worker progress, stale-result rejection, shutdown, and desktop export actions not implemented. | [Sweep measurements](../results/headless/response/measured.csv); `tests/test_response_export.py`, `tests/test_sweep.py`, `tests/test_spectral_convergence.py` |
 | M5 Chain extension (Tier B) | A/B/C | M4 | `[ ]` | Verify N=3 forces by hand; verify free-free COM with no external force, zero modes, degeneracy, and non-diagonal modal damping. Exercise fixed-fixed, fixed-free, and free-free boundaries and 2 -> 8 -> 1 -> 3 -> 2 resizing without stale items or two-mass regressions. | - |
 | M6 Submission verification | A/B/C | M4 for two-mass release; M5 for chain claims | `[ ]` | Second member installs, runs tests, and regenerates figures. Record offscreen and actual desktop checks separately; if no display, leave desktop sign-off pending. Deliver tested dependency constraints, README, report, provenance, limitations, and rehearsed 3-5 minute demo. | - |
 | Stretch features (Tier C) | A/B/C | Verified A/B | `[D]` | Drag input, editable link dashpots, split-run comparison, animated mode previews, arbitrary forcing, and video deferred to protect tested release. Add a separate acceptance check for any promoted feature. | - |
@@ -37,12 +37,12 @@ Each completed experiment needs a runner invocation, JSON preset, unit-labeled r
 
 | ID | Status | Required comparison or artifact | Evidence |
 |---|---|---|---|
-| A | `[ ]` | Mode splitting versus coupling: predicted and measured frequencies. | - |
-| B | `[ ]` | Beating demo and coupling sweep: measured envelope periods versus exact predictions, local and link energy separate. | - |
-| C | `[ ]` | Both masses and COM: analytical amplitude/phase curves and measured points across both modes. | - |
+| A | `[x]` | Mode splitting versus coupling: zero-crossing frequencies compared to exact branches. | [Sweep table](../results/headless/conservative/coupling_sweep.csv) |
+| B | `[x]` | Measured envelope recurrence; local and link energy separate. Live demo remains M3. | [Beating and modes manifest](../results/headless/conservative/manifest.json) |
+| C | `[x]` | Both masses and COM: analytical amplitude/phase curves, raw accepted windows and measured phasors. | [Comparison metrics](../results/headless/response/manifest.json) |
 | D | `[ ]` | Damping effects: decay, resolved peak heights and widths. First experiment to defer if necessary. | - |
-| E | `[ ]` | Conservative and forced energy budgets: compare E to E0 + W - Q and plot the residual. | - |
-| F | `[ ]` | Equal-duration Euler, Euler-Cromer, and RK4 runs: drift and error versus step size. | - |
+| E | `[x]` | Conservative and forced budgets, modal energies, and full trajectories versus exact solutions. | [Energy manifest](../results/headless/energy/manifest.json) |
+| F | `[x]` | Equal-duration Euler, Euler-Cromer, and RK4 runs: peak drift and error versus step size. | [Convergence table](../results/headless/convergence/convergence.csv) |
 
 ## Evidence log
 
@@ -55,6 +55,12 @@ Enter exact commands actually run (or manual checks actually performed), environ
 | 2026-12-01 | M1 | `.venv/bin/python -m oscillator_lab.headless examples/baseline.json trajectory.csv --conservative` | 6,001 uniform samples including t=0 through 30 s, h=0.005 s. CSV columns include time, both positions and velocities, W, Q, E, and balance. | Regenerate with an unused output filename. |
 | 2026-12-01 | M2 | `.venv/bin/python -m pytest -q -s` | 43 passed in 3.61 s. Printed independent trajectory errors and step-halving orders (below). | Added a direct N=1 SHO trajectory test before final run. |
 | 2026-12-01 | M0-M2 | `.venv/bin/python -m pytest -q` | 44 passed, 1 warning in 3.55 s. Warning is intentional: forward Euler amplifies an undamped oscillator. No failing test or tolerance relaxation. | M3 not started. |
+| 2026-12-01 | Analysis installation | `.venv/bin/python -m pip install -e '.[dev,experiments]'`; `.venv/bin/python -m pip check` | Editable install passed; Matplotlib 3.11.2, Python and numerical libraries as above. No broken requirements. | Independent clean-machine verification remains open. |
+| 2026-12-01 | A/B | `.venv/bin/python experiments/conservative.py results/headless/conservative` | Six couplings, two pure modes, and free translation. Baseline measured frequencies 2.99999974 and 4.12310644 rad/s; beat recurrence 5.59447421 s vs predicted 5.59447408 s. No exchange assigned at zero coupling. | Headless only. |
+| 2026-12-01 | C | `.venv/bin/python experiments/forced_response.py results/headless/response` | 904 theory frequencies vs independent determinant (max difference 7.11e-16 m). All 9 runs converged; 27/27 complex comparisons passed. Maximum amplitude error 1.783e-4 m; maximum wrapped phase error 1.676e-4 rad; worst complex error used 32.13% of its mixed tolerance. | Ideal undamped antiresonance is a prediction, not a settled measurement. |
+| 2026-12-01 | E | `.venv/bin/python experiments/energy_budget.py results/headless/energy` | Two 30 s runs. Maximum forced x error vs closed-form transient 8.383e-9 m; maximum forced balance residual 1.793e-8 J. Summed modal energies matched total E within 3.553e-15 J. | See manifest for scales and final work/loss. |
+| 2026-12-01 | F | `.venv/bin/python experiments/convergence.py results/headless/convergence` | Four steps, 3 methods, 51 common times over 2 s. Finest-pair displacement orders 4.004 (RK4), 1.018 (Euler), 1.004 (Euler-Cromer). | Euler instability warning expected. |
+| 2026-12-01 | Headless regression | `.venv/bin/python -m pytest -q` | 92 passed, 1 expected Euler warning in 4.87 s. Includes recomputing exported phasors via Fourier projection and independently checking energy CSVs with a Cartesian DOP853 reference. | No GUI or Qt tests claimed. |
 
 ### Numerical evidence (maximum absolute errors over sampled times)
 
