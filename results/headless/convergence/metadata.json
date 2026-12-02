@@ -21,5 +21,37 @@
   "fit_window": null,
   "norm": "maximum absolute over shared sample times and masses",
   "energy_scale_J": 0.065,
-  "status": "complete; forward Euler amplifies conservative oscillations"
+  "status": "complete; forward Euler amplifies conservative oscillations",
+  "energy_drift": {
+    "raw_csv": "energy_drift.csv",
+    "h_s": 0.005,
+    "sample_dt_s": 0.005,
+    "samples_per_method": 4001,
+    "sample_window_s": [
+      0,
+      20.0
+    ],
+    "methods": [
+      "euler",
+      "euler_cromer",
+      "rk4"
+    ],
+    "drift_scaled": "(E-E0)/E0",
+    "rationale": "Preset step resolves the fastest period in about 305 steps; 20 s covers about 13 fast periods to distinguish growth from oscillation.",
+    "bookkeeping": "No drive or damping: W and Q remain zero for every method.",
+    "metrics": {
+      "euler": {
+        "final_scaled": 3.429141981008322,
+        "max_abs_scaled": 3.429141981008322
+      },
+      "euler_cromer": {
+        "final_scaled": -0.008177024282574906,
+        "max_abs_scaled": 0.009416650278565308
+      },
+      "rk4": {
+        "final_scaled": -3.0073941200606886e-09,
+        "max_abs_scaled": 3.0073941200606886e-09
+      }
+    }
+  }
 }

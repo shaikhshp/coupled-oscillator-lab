@@ -1,6 +1,6 @@
 # Coupled oscillator lab: implementation status
 
-**Current gate:** M0-M5 verified on this Linux development machine. M6 group reproduction and presentation sign-off remain open.
+**Final source release:** M0-M5 verified; M6 software delivery and clean source installation verified on Linux. Partner reproduction and presentation sign-off remain open. See the [results and figure index](results.md) and [four-minute live demo](demo.md).
 
 Physics authority: [analytical notes](physics_notes.tex). Feature requirements: [build plan](build_plan.md). Verification rules: [AGENTS.md](../AGENTS.md). Record specification conflicts and resolutions in `docs/model_decisions.md` during M0.
 
@@ -20,7 +20,7 @@ Suggested owners: A = mechanics, B = numerics and analysis, C = GUI and integrat
 | M3 Two-mass desktop (Tier A) | C with A/B | M2 | `[x]` | Native scene, playback, draft validation, plots and mode excitation; display controls leave solver unchanged. | `tests/test_gui_{scene,editor,playback,plots,main}.py`, [actual time view](screenshots/two-mass-time.png) |
 | M4 Two-mass measurements and exports | B/C | M3 | `[x]` | FFT, sweep generation invalidation, cancellation, shutdown, configuration round trips, CSV, recording and PNG exports. | `tests/test_gui_response.py`, `tests/test_gui_main.py`, [native response view](screenshots/two-mass-response.png) |
 | M5 Chain extension (Tier B) | A/B/C | M4 | `[x]` | Hand-checked matrix/COM/zero-mode suite retained. All tabs exercised across 2 -> 8 -> 1 -> 3 -> 2; fixed-free chain displayed on Wayland. | `tests/test_model.py`, `tests/test_gui_main.py`, [four-mass capture](screenshots/four-mass-time.png) |
-| M6 Submission verification | A/B/C | M4 for two-mass release; M5 for chain claims | `[ ]` | Second member installs, runs tests, and regenerates figures. Record offscreen and actual desktop checks separately; if no display, leave desktop sign-off pending. Deliver tested dependency constraints, README, report, provenance, limitations, and rehearsed 3-5 minute demo. | - |
+| M6 Submission verification | A/B/C | M4/M5 | `[~]` | Pinned clean source install, final tests, numerical records, report figures, results and timed script verified. No claim of a second member's install or rehearsal. | Final checklist below. |
 | Stretch features (Tier C) | A/B/C | Verified A/B | `[D]` | Link dashpots available in the editor. Drag input, split-run comparison, animated mode previews, arbitrary forcing, and video deferred. | `tests/test_gui_editor.py` |
 
 ## Frozen validation references
@@ -42,9 +42,18 @@ Each completed experiment needs a runner invocation, JSON preset, unit-labeled r
 | C | `[x]` | Both masses and COM: analytical amplitude/phase curves, raw accepted windows and measured phasors. | [Comparison metrics](../results/headless/response/manifest.json) |
 | D | `[ ]` | Damping effects: decay, resolved peak heights and widths. First experiment to defer if necessary. | - |
 | E | `[x]` | Conservative and forced budgets, modal energies, and full trajectories versus exact solutions. | [Energy manifest](../results/headless/energy/manifest.json) |
-| F | `[~]` | Verified peak drift and error versus step size. The build plan also calls for drift versus time for each integrator; this figure is outstanding. | [Convergence table](../results/headless/convergence/convergence.csv) |
+| F | `[x]` | Verified common-grid refinement and signed energy drift versus time for all three integrators. | [Convergence table](../results/headless/convergence/convergence.csv), [20 s energy drift](../results/headless/convergence/energy_drift.pdf) |
 
 ## Evidence log
+
+### Final release checklist (2026-12-01)
+
+- `[x]` Install from source: exported only staged release files with `git checkout-index --all --prefix=/tmp/opencode/release-source/`, created `/tmp/opencode/release-venv` with `.venv/bin/python -m venv`, and ran `python -m pip install -c constraints-linux-py313.txt '.[dev,experiments]'` from that snapshot using the new interpreter. Linux x86_64, CPython 3.13.9; `python -m pip check` found no broken requirements. No standalone binary packaged.
+- `[x]` Final suite: `QT_QPA_PLATFORM=offscreen /tmp/opencode/release-venv/bin/python -I -m pytest -q` from the snapshot: **184 passed, 6 expected numerical warnings in 18.65 s**. Covers exports, reloadable presets, solver/integrator references, keyboard and compact layout. Coarse-step and forward Euler warnings were retained.
+- `[x]` Native desktop: `/tmp/opencode/release-venv/bin/python -I scripts/capture_desktop.py` on Wayland/eDP-1 (Qt 6.12.1). Real exposed window, playback, restart and four-mass switch; all five sweep points converged, maximum complex error 0.000164 m.
+- `[x]` Reproduced report bundles from that installation with `python -I scripts/reproduce.py /tmp/opencode/release-report`. All five runners succeeded. `diff -qr -x '*.pdf' -x '*.png' results/headless /tmp/opencode/release-report` reported **no differences** in CSV/JSON evidence. Figures are not claimed byte-identical across renderers. Normal shapes, beating local/link/modal energies, phase portraits, energy budgets, response and convergence/drift are indexed in [results](results.md).
+- `[x]` Accessible shortcuts, tab focus and named controls tested at 1366x768 and 800x600. Original study D (multi-damping peak-width series) and Tier C enhancements are not release claims. See [audit](audit.md) for other model, numerical and GUI limitations; experiment F and dependency pinning have since been completed.
+- `[ ]` A partner must verify on the actual presentation hardware, inspect projector contrast and rehearse the [timed demo](demo.md). No screen-reader certification or non-Linux install verification. Group members must check course attribution policy and be able to explain the results.
 
 **2026-12-01 independent hardening audit:** See [findings, action inventory, remaining spec gaps and commands](audit.md). Baseline 149 tests; after fixes, 174 passed (six expected numerical warnings) both locally and from the non-editable wheel installed in a fresh virtual environment. Native Wayland smoke passed including five measured sweep points. No prior tests or features removed. M6 human reproduction/rehearsal remains open.
 

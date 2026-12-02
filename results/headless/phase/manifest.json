@@ -1,0 +1,89 @@
+{
+  "methods": {
+    "sampling": "Simulator RK4, including initial state and every step; no filtering or transient removal.",
+    "portrait": "Mass displacement versus velocity; COM uses sum(m_i * value_i) / sum(m_i).",
+    "balance": "Maximum absolute E-E(0)-W+Q over all samples; work and loss integrated at RK stages.",
+    "partition": "Local = kinetic + grounded spring; link = k_link*(x2-x1)^2/2, counted once.",
+    "modes": "Undamped generalized eigh(K,M); columns of Phi are mass-normalized without display rescaling. E_j = (dq_j^2 + omega_j^2*q_j^2)/2 using projections by Phi.T M.",
+    "modal_drift": "Maximum absolute deviation from initial energy over all samples and modes."
+  },
+  "runs": {
+    "beating": {
+      "config": "beating.json",
+      "record": "beating.csv",
+      "samples": 2401,
+      "sample_s": 0.005,
+      "duration_s": 12,
+      "metrics": {
+        "final_E_J": 0.06499999988271152,
+        "final_work_J": 0.0,
+        "final_loss_J": 0.0,
+        "max_abs_balance_J": 1.1728848448022688e-10,
+        "max_modal_drift_J": 1.0874569300600712e-10
+      },
+      "portrait": [
+        "phase_beating.png",
+        "phase_beating.pdf"
+      ]
+    },
+    "damped": {
+      "config": "damped.json",
+      "record": "damped.csv",
+      "samples": 6001,
+      "sample_s": 0.005,
+      "duration_s": 30,
+      "metrics": {
+        "final_E_J": 0.00016191028602082462,
+        "final_work_J": 0.0,
+        "final_loss_J": 0.06483808984889756,
+        "max_abs_balance_J": 1.3491838202206452e-10
+      },
+      "portrait": [
+        "phase_damped.png",
+        "phase_damped.pdf"
+      ]
+    },
+    "driven": {
+      "config": "driven.json",
+      "record": "driven.csv",
+      "samples": 12001,
+      "sample_s": 0.005,
+      "duration_s": 60,
+      "metrics": {
+        "final_E_J": 6.268252427554244,
+        "final_work_J": 63.15593042740284,
+        "final_loss_J": 56.95267805086479,
+        "max_abs_balance_J": 5.101618683056586e-08
+      },
+      "portrait": [
+        "phase_driven.png",
+        "phase_driven.pdf"
+      ]
+    }
+  },
+  "beating_energy": [
+    "beating_energy.png",
+    "beating_energy.pdf"
+  ],
+  "baseline_modes": {
+    "config": "beating.json",
+    "phi": [
+      [
+        0.7071067811865475,
+        0.7071067811865475
+      ],
+      [
+        0.7071067811865475,
+        -0.7071067811865475
+      ]
+    ],
+    "omega_rad_s": [
+      3.0,
+      4.123105625617661
+    ],
+    "figures": [
+      "baseline_modes.png",
+      "baseline_modes.pdf"
+    ]
+  }
+}

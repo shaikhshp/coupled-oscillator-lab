@@ -40,6 +40,7 @@ class ParameterPanel(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
         controls = QGridLayout()
         layout.addLayout(controls)
         self.count = QSpinBox()
@@ -51,10 +52,13 @@ class ParameterPanel(QWidget):
         self.method = QComboBox()
         self.method.addItems(_METHODS)
         for i, (label, widget) in enumerate([
-            ('Masses', self.count), ('Boundary', self.boundary),
-            ('Drive (rad/s)', self.omega), ('Step (s)', self.h), ('Method', self.method),
+            ('&Masses', self.count), ('&Boundary', self.boundary),
+            ('&Drive (rad/s)', self.omega), ('S&tep (s)', self.h), ('Met&hod', self.method),
         ]):
-            controls.addWidget(QLabel(label), i // 2, 2 * (i % 2))
+            caption = QLabel(label)
+            caption.setBuddy(widget)
+            widget.setAccessibleName(label.replace('&', ''))
+            controls.addWidget(caption, i // 2, 2 * (i % 2))
             controls.addWidget(widget, i // 2, 2 * (i % 2) + 1)
 
         self.toggles = {}
@@ -73,6 +77,7 @@ class ParameterPanel(QWidget):
         self.tables = {}
         for title, fields in _PAGES.items():
             table = self.tables[title] = QTableWidget(len(fields), 0)
+            table.setAccessibleName(f'{title} parameters')
             table.setVerticalHeaderLabels([label for _, label, _ in fields])
             table.horizontalHeader().setDefaultSectionSize(94)
             self.tabs.addTab(table, title)
@@ -80,9 +85,12 @@ class ParameterPanel(QWidget):
         footer = QHBoxLayout()
         layout.addLayout(footer)
         self.status = QLabel()
+        self.status.setToolTip('Pending changes affect only the draft until Apply + Restart succeeds.')
         self.status.setWordWrap(True)
         footer.addWidget(self.status, 1)
         self.apply_button = QPushButton('Apply + Restart')
+        self.apply_button.setShortcut('Ctrl+Return')
+        self.apply_button.setToolTip('Validate the draft and restart at t = 0 (Ctrl+Return)')
         footer.addWidget(self.apply_button)
         self.apply_button.clicked.connect(self._request)
         self.count.valueChanged.connect(self._resize)
@@ -104,7 +112,7 @@ class ParameterPanel(QWidget):
             for col in range(old, size):
                 for row, (key, label, default) in enumerate(fields):
                     cell = QLineEdit(default)
-                    cell.setAccessibleName(f'{label}, {col+1}')
+                    cell.setAccessibleName(f'{table.horizontalHeaderItem(col).text()}, {label}')
                     cell.setObjectName(f'{key}_{col+1}')
                     table.setCellWidget(row, col, cell)
                     cell.textChanged.connect(self._changed)
@@ -124,9 +132,12 @@ class ParameterPanel(QWidget):
         try:
             self.build()
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.show_invalid(exc)
             return
         self.applyRequested.emit()
+
+    def show_invalid(self, error):
+        self.status.setText(f'Not applied: {error}')
 
     def snapshot(self):
         """Capture exact draft strings, even when they are not yet valid numbers."""

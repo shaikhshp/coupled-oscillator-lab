@@ -20,7 +20,8 @@ class MainWindow(W.QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle('Coupled Oscillator Lab | Classical Mechanics')
-        self.resize(1280, 760)
+        available = self.screen().availableGeometry()
+        self.resize(min(1280, available.width() - 16), min(760, available.height() - 48))
         self.playback = Playback(parent=self)
         self.notice = ''
         self.scene = ScenePanel()
@@ -35,10 +36,11 @@ class MainWindow(W.QMainWindow):
 
         self.toolbar = bar = self.addToolBar('Experiment and playback')
         bar.setMovable(False)
-        brand = W.QLabel('  OSCILLATOR LAB   ')
+        brand = W.QLabel(' OSCILLATOR LAB ')
         brand.setStyleSheet('color:#007b83;font-size:17px;font-weight:bold')
         bar.addWidget(brand)
         self.selector = W.QComboBox()
+        self.selector.setAccessibleName('Experiment preset')
         self.selector.addItems(PRESETS)
         self.selector.setMaximumWidth(230)
         self.selector.setToolTip('Load an experiment and restart at t = 0')
@@ -47,8 +49,11 @@ class MainWindow(W.QMainWindow):
         bar.addSeparator()
         self.run_action = bar.addAction('Run', self.playback.toggle)
         self.step_action = bar.addAction('Step', self.playback.step)
-        bar.addAction('Restart', self.restart)
+        self.run_action.setShortcut('F5')
+        self.step_action.setShortcut('F6')
+        bar.addAction('Restart', self.restart).setShortcut('Ctrl+R')
         self.speed = W.QComboBox()
+        self.speed.setAccessibleName('Playback speed')
         for s in (.25, .5, 1., 2., 4.):
             self.speed.addItem(f'{s:g}x', s)
         self.speed.setCurrentIndex(2)
@@ -56,10 +61,12 @@ class MainWindow(W.QMainWindow):
         self.speed.currentIndexChanged.connect(lambda: setattr(self.playback, 'speed', self.speed.currentData()))
         bar.addWidget(self.speed)
         bar.addSeparator()
-        for label, kind in [('Save setup', 'save'), ('Load setup', 'load')]:
-            bar.addAction(label, lambda checked=False, k=kind: self.file_action(k))
+        for label, kind, key in [('Save setup', 'save', 'Ctrl+S'), ('Load setup', 'load', 'Ctrl+O')]:
+            bar.addAction(label, lambda checked=False, k=kind: self.file_action(k)).setShortcut(key)
         export = W.QToolButton()
         export.setText('Export')
+        export.setAccessibleName('Export results')
+        export.setFocusPolicy(C.Qt.FocusPolicy.StrongFocus)
         export.setPopupMode(W.QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = W.QMenu(export)
         for label, kind in [('Retained trajectory (CSV)', 'history'), ('Response table (CSV)', 'response'),
@@ -68,12 +75,22 @@ class MainWindow(W.QMainWindow):
         export.setMenu(menu)
         bar.addWidget(export)
         self.record_action = bar.addAction('Record...', lambda: self.file_action('record'))
-        bar.addAction('Help', self.help)
+        bar.addAction('Help', self.help).setShortcut('F1')
+        for action in bar.actions():
+            button = bar.widgetForAction(action)
+            if isinstance(button, W.QToolButton):
+                button.setFocusPolicy(C.Qt.FocusPolicy.StrongFocus)
 
         main = W.QSplitter(C.Qt.Orientation.Horizontal)
         workspace = W.QSplitter(C.Qt.Orientation.Vertical)
         workspace.addWidget(self.scene)
-        workspace.addWidget(self.plots)
+        # Wide analysis pages can scroll without pushing the setup editor off screen.
+        analysis = W.QScrollArea()
+        analysis.setAccessibleName('Analysis views')
+        analysis.setWidgetResizable(True)
+        analysis.setFrameShape(W.QFrame.Shape.NoFrame)
+        analysis.setWidget(self.plots)
+        workspace.addWidget(analysis)
         workspace.setSizes([290, 360])
         workspace.setChildrenCollapsible(False)
         main.addWidget(workspace)
@@ -86,8 +103,10 @@ class MainWindow(W.QMainWindow):
         main.setChildrenCollapsible(False)
         self.setCentralWidget(main)
         self.status = W.QLabel()
+        self.status.setWordWrap(True)
         self.statusBar().addWidget(self.status, 1)
         self.choose_preset(PRESETS[0])
+        self.selector.setFocus()
 
     @property
     def sim(self):
@@ -105,7 +124,7 @@ class MainWindow(W.QMainWindow):
                 sim = Simulator(cfg, ic, h, method)
             self.notice = '; '.join(str(w.message) for w in messages)
         except (ArithmeticError, ValueError, np.linalg.LinAlgError) as exc:
-            self.editor.status.setText(str(exc))
+            self.editor.show_invalid(exc)
             return False
         self.response.configure(cfg, h)
         self.scene.configure(cfg)
