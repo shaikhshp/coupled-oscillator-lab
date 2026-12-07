@@ -74,6 +74,11 @@ def test_release_layout(window, size):
     assert QTest.qWaitForWindowExposed(w)
     W.QApplication.processEvents()
     assert w.size() == C.QSize(*size)
+    credits = next(label for label in w.findChildren(W.QLabel) if 'Sulaiman Shaikh' in label.text())
+    assert all(s in credits.text() for s in ('Lucas Ruth', 'Ghazal Syed Karimi',
+               'PHYS 3210: Mechanics I, Fall 2026', 'Created as a class project at Kennesaw State University.'))
+    assert credits.isVisible() and credits.height() >= credits.heightForWidth(credits.width())
+    assert any(label.isVisible() and label.text() == w.windowTitle() for label in w.findChildren(W.QLabel))
     for widget in (w.selector, w.editor.apply_button, w.editor.status, w.scene, w.status):
         assert widget.isVisible() and w.rect().contains(
             C.QRect(widget.mapTo(w, C.QPoint()), widget.size()))

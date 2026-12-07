@@ -19,7 +19,8 @@ from .scene import ScenePanel
 class MainWindow(W.QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle('Coupled Oscillator Lab | Classical Mechanics')
+        title = 'Coupled Oscillator Lab: Normal Modes, Beating and Driven Response'
+        self.setWindowTitle(title)
         available = self.screen().availableGeometry()
         self.resize(min(1280, available.width() - 16), min(760, available.height() - 48))
         self.playback = Playback(parent=self)
@@ -101,7 +102,23 @@ class MainWindow(W.QMainWindow):
         main.setSizes([890, 390])
         main.setStretchFactor(0, 1)
         main.setChildrenCollapsible(False)
-        self.setCentralWidget(main)
+        central = W.QWidget()
+        stack = W.QVBoxLayout(central)
+        stack.setContentsMargins(4, 2, 4, 2)
+        stack.setSpacing(2)
+        heading = W.QLabel(title)
+        font = heading.font()
+        font.setBold(True)
+        heading.setFont(font)
+        heading.setWordWrap(True)
+        credits = W.QLabel('Sulaiman Shaikh, Lucas Ruth, and Ghazal Syed Karimi'
+                           '  |  PHYS 3210: Mechanics I, Fall 2026\n'
+                           'Created as a class project at Kennesaw State University.')
+        credits.setWordWrap(True)
+        stack.addWidget(heading)
+        stack.addWidget(credits)
+        stack.addWidget(main, 1)
+        self.setCentralWidget(central)
         self.status = W.QLabel()
         self.status.setWordWrap(True)
         self.statusBar().addWidget(self.status, 1)
